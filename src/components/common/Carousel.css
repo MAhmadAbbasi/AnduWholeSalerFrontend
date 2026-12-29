@@ -1,0 +1,14 @@
+.dt-carousel{position:relative}
+.dt-carousel-track{--n:4;--gap:30px;display:flex;gap:var(--gap);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.dt-carousel-track::-webkit-scrollbar{display:none}
+.dt-carousel-track>*{flex:0 0 calc((100% - (var(--n) - 1)*var(--gap))/var(--n));scroll-snap-align:start}
+.dt-carousel-arrow{position:absolute;top:42%;z-index:2;display:grid;place-items:center;width:53px;height:53px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.28);color:#fff;font-size:17px;transition:background-color .15s}
+.dt-carousel-arrow:hover:not(:disabled){background:var(--dt-navy)}
+.dt-carousel-arrow:disabled{opacity:.45;cursor:default}
+.dt-carousel-arrow i{display:block;line-height:1}
+.dt-carousel-arrow.is-prev{left:13px}
+.dt-carousel-arrow.is-next{right:13px}
+.dt-dots{display:flex;justify-content:center}
+.dt-dots button{width:21px;height:24px;padding:0;border:0;background:radial-gradient(circle,#c9c9c9 5.5px,transparent 6px)}
+.dt-dots button.is-active{background:radial-gradient(circle,#111 5.5px,transparent 6px)}
+@media (max-width:767px){.dt-carousel-arrow{width:42px;height:42px}.dt-carousel-arrow.is-prev{left:4px}.dt-carousel-arrow.is-next{right:4px}}

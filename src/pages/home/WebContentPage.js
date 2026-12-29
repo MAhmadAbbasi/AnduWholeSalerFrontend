@@ -9,7 +9,7 @@ const WebContentPage = () => {
   if (loading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '50vh' }}>
-        <div style={{ fontSize: '16px', color: '#8f6a1b', fontWeight: '500' }}>Loading content...</div>
+        <div style={{ fontSize: '16px', color: '#1b508a', fontWeight: '500' }}>Loading content...</div>
       </div>
     );
   }

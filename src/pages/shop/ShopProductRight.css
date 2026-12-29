@@ -13,23 +13,23 @@
 .dt-gallery-thumbs button{flex:none;width:74px;height:74px;padding:0;border:2px solid transparent;border-radius:14px;background:#fff;overflow:hidden}
 .dt-gallery-thumbs button[aria-pressed=true]{border-color:var(--dt-brand)}
 .dt-gallery-thumbs img{width:100%;height:100%;object-fit:cover}
-.dt-product-info h1{margin:0;font:700 clamp(38px,4.2vw,58px)/1 var(--dt-head);letter-spacing:-.02em;color:var(--dt-ink);text-wrap:balance}
-.dt-product-price{margin:18px 0 6px;font:700 40px/1.1 var(--dt-head);color:var(--dt-brand)}
+.dt-product-info h1{margin:0;font:600 clamp(24px,1.9vw,34px)/1.25 var(--dt-head);letter-spacing:-.025em;color:var(--dt-ink);text-wrap:balance}
+.dt-product-price{margin:18px 0 6px;font:600 34px/1.1 Inter,Arial,sans-serif;color:#222}
 .dt-stock{margin:0 0 22px;color:#0d7a45;font-weight:600;font-size:16px}
 .dt-stock.is-out{color:#b3261e}
 .dt-buy{display:flex;gap:12px}
 .dt-buy .dt-btn{flex:1;max-width:300px}
 .dt-qty{display:flex;align-items:center;border-radius:var(--dt-radius);background:var(--dt-wash)}
-.dt-qty button{width:48px;height:50px;border:0;background:none;color:var(--dt-ink);font-size:22px;line-height:1}
+.dt-qty button{width:48px;height:56px;border:0;background:none;color:var(--dt-ink);font-size:22px;line-height:1}
 .dt-qty button:disabled{color:#a7b2c6}
 .dt-qty output{min-width:30px;text-align:center;font-weight:600;color:var(--dt-ink)}
 .dt-product-links{display:flex;flex-wrap:wrap;gap:8px 22px;margin:18px 0 28px}
-.dt-product-links>*{display:inline-flex;align-items:center;gap:7px;padding:6px 0;border:0;background:none;color:var(--dt-brand);font:600 16px Barlow,Arial,sans-serif}
+.dt-product-links>*{display:inline-flex;align-items:center;gap:7px;padding:6px 0;border:0;background:none;color:var(--dt-brand);font:600 16px Inter,Arial,sans-serif}
 .dt-product-links i{line-height:1}
-.dt-product-text h2{margin:0 0 8px;font:700 22px/1.2 var(--dt-head);color:var(--dt-ink)}
+.dt-product-text h2{margin:0 0 8px;font:600 21px/1.2 var(--dt-head);color:var(--dt-ink)}
 .dt-product-text{margin-bottom:24px;font-size:17px;line-height:1.6}
 .dt-specs{width:100%;font-size:16px}
 .dt-specs th,.dt-specs td{padding:11px 0;border:0;border-top:1px solid var(--dt-line);text-align:left}
 .dt-specs th{width:36%;font-weight:400}
 .dt-specs td{color:var(--dt-ink);font-weight:600}
-@media (max-width:767px){.dt-product-main{grid-template-columns:minmax(0,1fr);gap:24px}.dt-product-info{padding:26px 20px;border-radius:22px}.dt-gallery{padding:8px;border-radius:22px}}
+@media (max-width:767px){.dt-buy .dt-btn{padding:10px 14px;font-size:16px}.dt-product-main{grid-template-columns:minmax(0,1fr);gap:24px}.dt-product-info{padding:26px 20px;border-radius:22px}.dt-gallery{padding:8px;border-radius:22px}}

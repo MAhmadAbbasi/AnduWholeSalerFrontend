@@ -150,7 +150,7 @@ const QuickViewModal = () => {
                             pointerEvents: 'none',
                             width: '150px',
                             height: '150px',
-                            border: '3px solid #8f6a1b',
+                            border: '3px solid #1b508a',
                             borderRadius: '50%',
                             backgroundImage: `url(${mainImage})`,
                             backgroundRepeat: 'no-repeat',
@@ -174,7 +174,7 @@ const QuickViewModal = () => {
                           className={`border-radius-10 overflow-hidden ${selectedImage === idx ? 'border-success' : ''}`}
                           style={{ 
                             cursor: 'pointer', 
-                            border: selectedImage === idx ? '2px solid #8f6a1b' : '2px solid #ececec',
+                            border: selectedImage === idx ? '2px solid #1b508a' : '2px solid #ececec',
                             flex: '0 0 80px',
                             height: '80px'
                           }}
@@ -285,7 +285,7 @@ const QuickViewModal = () => {
                           className="action-btn hover-up"
                           onClick={handleAddToCompare}
                           style={{
-                            color: isInCompare(id) ? '#8f6a1b' : '',
+                            color: isInCompare(id) ? '#1b508a' : '',
                             background: 'none',
                             border: 'none',
                             padding: 0,

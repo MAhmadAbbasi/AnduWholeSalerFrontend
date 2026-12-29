@@ -14,7 +14,7 @@ const ProductCard = memo(({ product, eager = false }) => {
   const { addToCompare, isInCompare } = useCompare();
   const { addToCart } = useCart();
   const { showQuickView } = useQuickView();
-  const { id, name, category, categoryId, price, image, stock } = product;
+  const { id, name, price, image, stock, isNew } = product;
   const url = `/shop-product-right?id=${id}`;
   const soldOut = stock === 0;
 
@@ -24,7 +24,7 @@ const ProductCard = memo(({ product, eager = false }) => {
         <Link to={url} tabIndex={-1} aria-hidden="true">
           <img src={image} alt="" width="320" height="320" loading={eager ? 'eager' : 'lazy'} decoding="async" onError={handleImageError} />
         </Link>
-        {soldOut && <span className="dt-card-flag">Out of stock</span>}
+        {isNew && <span className="dt-card-flag">New</span>}
         <div className="dt-card-tools">
           <button type="button" aria-label="Add to wishlist" className={isInWishlist(id) ? 'is-on' : ''} onClick={() => addToWishlist(product)}><i className="fi-rs-heart"></i></button>
           <button type="button" aria-label="Compare" className={isInCompare(id) ? 'is-on' : ''} onClick={() => addToCompare(product)}><i className="fi-rs-shuffle"></i></button>
@@ -32,14 +32,15 @@ const ProductCard = memo(({ product, eager = false }) => {
         </div>
       </div>
       <div className="dt-card-body">
-        {category && <Link className="dt-card-cat" to={categoryId ? `/shop?categoryId=${categoryId}` : '/shop'}>{category}</Link>}
         <h3><Link to={url}>{name}</Link></h3>
-        <div className="dt-card-foot">
-          <strong>{formatPrice(price)}</strong>
-          <button type="button" className="dt-card-add" disabled={soldOut} aria-label={`Add ${name} to cart`} onClick={() => addToCart(product)}>
-            <i className="fi-rs-shopping-cart"></i>Add
-          </button>
+        {/* The API has no reviews yet, so the stars stay empty */}
+        <div className="dt-card-stars" aria-hidden="true">
+          {[1, 2, 3, 4, 5].map((n) => <svg key={n} viewBox="0 0 24 24"><path d="m12 2.6 2.900 6 6.500.9-4.700 4.600 1.100 6.500L12 17.500l-5.800 3.100 1.100-6.500L2.600 9.500l6.500-.9z" /></svg>)}
         </div>
+        <strong>{formatPrice(price)}</strong>
+        <button type="button" className="dt-btn dt-card-add" disabled={soldOut} aria-label={soldOut ? `${name} is out of stock` : `Add ${name} to cart`} onClick={() => addToCart(product)}>
+          {soldOut ? 'Out Of Stock' : 'Add To Cart'}
+        </button>
       </div>
     </article>
   );

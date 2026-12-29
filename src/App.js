@@ -20,7 +20,7 @@ const LoadingFallback = () => (
   }}>
     <div style={{
       fontSize: '16px',
-      color: '#8f6a1b',
+      color: '#1b508a',
       fontWeight: '500'
     }}>
       Loading...

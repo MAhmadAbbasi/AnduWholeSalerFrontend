@@ -8,7 +8,7 @@ export const showSuccess = (title, text = '', timer = 2000) => {
     text: text,
     timer: timer,
     showConfirmButton: timer === 0,
-    confirmButtonColor: '#c8992e',
+    confirmButtonColor: '#1b508a',
     timerProgressBar: true
   });
 };
@@ -50,7 +50,7 @@ export const showConfirm = (title, text = '', confirmText = 'Yes', cancelText = 
     text: text,
     icon: 'question',
     showCancelButton: true,
-    confirmButtonColor: '#c8992e',
+    confirmButtonColor: '#1b508a',
     cancelButtonColor: '#dc3545',
     confirmButtonText: confirmText,
     cancelButtonText: cancelText

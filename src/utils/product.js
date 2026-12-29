@@ -19,6 +19,8 @@ export const getStock = (product) => {
   return value === undefined || value === null ? null : Number(value) || 0;
 };
 
+const NEW_FOR_MS = 30 * 24 * 60 * 60 * 1000; // products wear the "New" label for 30 days
+
 // Shape shared by product cards, quick view, wishlist, compare and cart.
 export const toCardProduct = (product) => {
   const images = parseImages(product);
@@ -38,5 +40,6 @@ export const toCardProduct = (product) => {
     sku: product.sku,
     unit: product.unit,
     stock: getStock(product),
+    isNew: Date.now() - new Date(product.createdOn || 0) < NEW_FOR_MS,
   };
 };

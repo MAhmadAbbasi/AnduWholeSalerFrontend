@@ -1,4 +1,3 @@
-/* Self-hosted Barlow (SIL Open Font License) */
-@font-face{font-family:Barlow;font-weight:400;font-style:normal;font-display:swap;src:url(../fonts/barlow/barlow-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:Barlow;font-weight:600;font-style:normal;font-display:swap;src:url(../fonts/barlow/barlow-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Barlow Semi Condensed";font-weight:500 700;font-style:normal;font-display:swap;src:url(../fonts/barlow/barlow-semi-condensed-latin-700-normal.woff2) format("woff2")}
+/* Self-hosted Inter and Instrument Sans (SIL Open Font License) */
+@font-face{font-family:Inter;font-weight:100 900;font-style:normal;font-display:swap;src:url(../fonts/inter/inter-latin-variable.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:400 700;font-style:normal;font-display:swap;src:url(../fonts/instrument-sans/instrument-sans-latin-variable.woff2) format("woff2")}
