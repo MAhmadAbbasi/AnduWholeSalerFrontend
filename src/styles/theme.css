@@ -1,0 +1,163 @@
+/* Daud Tech theme: tokens, fonts and shared pieces. Loaded after the template CSS. */
+
+:root{
+  --dt-ink:#111111;
+  --dt-navy:#111111;
+  --dt-mint:#f8f0dd;
+  --dt-text:#666666;
+  --dt-line:#ececec;
+  --dt-wash:#f4f6fa;
+  --dt-brand:#8f6a1b;
+  --dt-page:#fff;
+  --dt-panel:16px;
+  --dt-brand-dark:#6f5113;
+  --dt-gold:#c8992e;
+  --dt-gold-light:#d8ab45;
+  --dt-accent:#c8992e;
+  --dt-radius:10px;
+  --dt-head:"Barlow Semi Condensed","Arial Narrow",sans-serif;
+}
+
+/* clip, not hidden: hidden would turn these into scroll containers and break position:sticky */
+html,body,#root{overflow-x:clip!important}
+body{font-family:Barlow,Arial,sans-serif;color:var(--dt-text);background:var(--dt-page)}
+main{min-height:70vh}
+/* Keep the footer out of view until a page has loaded, so nothing jumps */
+main:not(:has(h1)),main:has(.dt-card-skeleton){min-height:100vh}
+:focus-visible{outline:3px solid var(--dt-accent);outline-offset:2px}
+
+/* Buttons press down like keys. --edge is the side of the key. */
+.dt-btn{--edge:#8a6414;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 22px;border:0;border-radius:var(--dt-radius);background:var(--dt-gold);color:var(--dt-ink);font:600 16px/1.2 Barlow,Arial,sans-serif;cursor:pointer;box-shadow:0 4px 0 var(--edge);transition:transform .08s,box-shadow .08s,background-color .15s}
+.dt-btn:hover{background:var(--dt-gold-light);color:var(--dt-ink)}
+.dt-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+.dt-btn:disabled{--edge:#66718a;background:#8a96ab;cursor:not-allowed}
+.dt-btn-line{--edge:#d9dfe3;background:#fff;color:var(--dt-ink);box-shadow:inset 0 0 0 1px #ececec,0 4px 0 var(--edge)}
+.dt-btn-line:hover{background:var(--dt-wash);color:var(--dt-ink)}
+
+.dt-logo{display:block;width:220px;height:auto}
+@media (max-width:1199px){.dt-logo{width:180px}}
+
+.dt-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.dt-grid-shop{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dt-section{padding-top:48px;padding-bottom:48px}
+.dt-section-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;margin-bottom:22px}
+.dt-section-head h2{margin:0;font:700 clamp(32px,3.6vw,46px)/1.05 var(--dt-head);letter-spacing:-.015em;color:var(--dt-ink)}
+.dt-crumbs{display:flex;flex-wrap:wrap;gap:8px;padding:18px 0;font-size:15px}
+.dt-crumbs a{color:var(--dt-brand)}
+
+.dt-card-skeleton{min-height:330px;border-radius:var(--dt-radius);background:var(--dt-wash);animation:dt-pulse 1.2s ease-in-out infinite alternate}
+@keyframes dt-pulse{to{background:#ececec}}
+
+@media (max-width:1199px){.dt-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.dt-grid-shop{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:991px){.dt-grid,.dt-grid-shop{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.dt-grid,.dt-grid-shop{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dt-section{padding-top:36px;padding-bottom:36px}.dt-card-skeleton{min-height:270px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Older template pages (cart, checkout, login, account...) brought in line with the theme */
+main .btn,main .button,.modal .btn:not(.btn-close),main .btn.btn-heading{border:0!important;border-radius:var(--dt-radius)!important;box-shadow:0 4px 0 #8a6414;font-family:Barlow,Arial,sans-serif!important;font-weight:600!important;transition:transform .08s,box-shadow .08s,background-color .15s}
+main .btn,.modal .btn:not(.btn-close){background-color:var(--dt-gold)!important;color:var(--dt-ink)!important}
+main .btn:hover,.modal .btn:not(.btn-close):hover{transform:none;background-color:var(--dt-gold-light)!important}
+main .btn i,.modal .btn i{color:inherit!important}
+main .btn.btn-heading{background-color:var(--dt-ink)!important;color:#fff!important;box-shadow:0 4px 0 #8a6414}
+main .btn.btn-heading:hover{background-color:#333!important}
+.swal2-popup .swal2-confirm{color:var(--dt-ink)!important}
+main .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8a6414}
+main .page-header,main .breadcrumb-wrap{background:none!important;border:0!important}
+main h1,main h2,main h3{letter-spacing:-.015em}
+main input:not([type=checkbox]):not([type=radio]),main select,main textarea{border-radius:12px}
+main .page-content.pt-150{padding-top:28px!important;padding-bottom:20px!important}
+main .container.mb-80.mt-50{margin-top:16px!important;margin-bottom:20px!important}
+main .heading-2,main .login_wrap h1{font:700 clamp(38px,4.6vw,60px)/1 var(--dt-head)!important;letter-spacing:-.02em;color:var(--dt-ink)}
+
+/* Login, register */
+main .login_wrap,main .card-login{padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+main .login_wrap .padding_eight_all{padding:40px!important;border:1px solid var(--dt-line);border-radius:28px;background:#fff}
+main .login_wrap input:not([type=checkbox]){border:1px solid transparent!important;background:var(--dt-wash)!important}
+main .login_wrap input:not([type=checkbox]):focus{border-color:var(--dt-brand)!important;background:#fff!important}
+main .card-login .social-login{border:1px solid var(--dt-line)!important;border-radius:14px!important;background:#fff!important}
+
+/* Cart, checkout, orders */
+main .shopping-summery{border:1px solid var(--dt-line);padding:10px 14px;border-radius:var(--dt-panel);background:#fff}
+main .shopping-summery table{margin:0;border:0!important;background:none}
+main .shopping-summery thead tr,main .shopping-summery thead th{border:0!important;border-radius:0!important;background:none!important;font:500 15px Barlow,Arial,sans-serif!important;color:var(--dt-text)!important}
+main .shopping-summery td{border:0!important;border-top:1px solid var(--dt-line)!important}
+main .product-thumbnail img{border:0!important;border-radius:14px!important;background:var(--dt-wash)}
+main .detail-qty.border{border:0!important;border-radius:12px!important;background:var(--dt-wash)}
+main .detail-qty .qty-val{background:none}
+main .cart-totals,main .payment,main .calculate-shiping{border:1px solid var(--dt-line)!important;border-radius:28px!important;background:#fff!important;box-shadow:none!important}
+main .cart-totals,main .payment{margin-left:0!important;padding:32px!important}
+main .cart-totals table,main .cart-totals tr,main .cart-totals td{border:0!important;background:none!important}
+main .cart-totals tr:has(.divider-2),main .cart-totals .divider-2{display:none}
+main .cart-totals .cart_total_label,main .cart-totals .cart_total_amount{padding:9px 0!important}
+main .cart-totals tr:last-child .cart_total_label,main .cart-totals tr:last-child .cart_total_amount{border-top:1px solid var(--dt-line)!important;padding-top:16px!important}
+main .calculate-shiping input,main .calculate-shiping .country-select-active{border:1px solid transparent!important;background:var(--dt-wash)!important}
+main .cart-action .btn:last-child{background:#fff!important;color:var(--dt-ink)!important;box-shadow:0 4px 0 #d9dfe3,inset 0 0 0 1px #ececec}
+main .custom_select,main .custom_select select{width:100%;background:none}
+main .custom_select select{height:64px;padding:0 20px;border:1px solid var(--dt-line);background:#fff;color:var(--dt-ink)}
+main .toggle_info{border:1px solid var(--dt-line)!important;border-radius:14px!important;background:#fff!important;box-shadow:none!important}
+main .payment .btn{width:100%}
+
+/* Account */
+main .dashboard-menu,main .dashboard-content .card{border:1px solid var(--dt-line)!important;border-radius:var(--dt-panel)!important;background:#fff}
+main .dashboard-menu{padding:12px}
+main .dashboard-menu .nav-link{border:0!important;border-radius:12px!important}
+
+/* Quick view and pop-up messages */
+#quickViewModal .modal-content,.swal2-popup{border:0!important;border-radius:28px!important}
+
+@media (max-width:767px){
+  main .login_wrap .padding_eight_all{padding:26px 20px!important;border-radius:22px}
+  main .cart-totals,main .payment,main .calculate-shiping{padding:24px 20px!important;border-radius:22px!important}
+  main .cart-totals .cart_total_label,main .cart-totals .cart_total_amount{display:table-cell!important;width:auto!important;text-align:left!important}
+  main .cart-totals .cart_total_amount{text-align:right!important}
+  main .cart-action{gap:10px}
+  main .cart-action .btn{flex:1;margin:0!important;padding-left:12px!important;padding-right:12px!important}
+  main .calculate-shiping{margin-bottom:12px}
+
+  /* One compact row per cart item: tick, photo, name and bin, then quantity and total */
+  main .dt-cart-table{padding:4px 14px}
+  main .dt-cart-table tbody tr{display:grid;grid-template-columns:26px 84px minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:14px 0!important;border:0!important}
+  main .dt-cart-table tbody tr+tr{border-top:1px solid var(--dt-line)!important}
+  main .dt-cart-table tbody td{display:block!important;width:auto!important;padding:0!important;border:0!important;text-align:left!important}
+  main .dt-cart-table tbody td::before{display:none!important}
+  main .dt-cart-table tbody td:nth-child(1),main .dt-cart-table tbody td:nth-child(2){grid-row:1/3}
+  main .dt-cart-table tbody td:nth-child(2){overflow:hidden}
+  main .dt-cart-table tbody td:nth-child(2) img{display:block;box-sizing:border-box;width:84px!important;max-width:84px!important;height:84px;margin:0!important;padding:0!important;object-fit:cover}
+  main .dt-cart-table tbody td:nth-child(3){grid-area:1/3}
+  main .dt-cart-table tbody td:nth-child(4){display:none!important}
+  main .dt-cart-table .detail-extralink,main .dt-cart-table h4,main .dt-cart-table h6{margin:0!important}
+  main .dt-cart-table tbody td:nth-child(5){grid-area:2/3}
+  main .dt-cart-table tbody td:nth-child(6){grid-area:2/4}
+  main .dt-cart-table tbody td:nth-child(7){grid-area:1/4;text-align:right!important}
+
+  /* Wishlist: tick, photo, name and bin, then price with stock, then the cart button */
+  main .dt-wish-table{padding:4px 14px}
+  main .dt-wish-table tbody tr{display:grid;grid-template-columns:26px 84px minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:14px 0!important}
+  main .dt-wish-table tbody tr+tr{border-top:1px solid var(--dt-line)!important}
+  main .dt-wish-table tbody td{display:block!important;width:auto!important;padding:0!important;border:0!important;text-align:left!important}
+  main .dt-wish-table tbody td::before{display:none!important}
+  main .dt-wish-table tbody td:nth-child(1),main .dt-wish-table tbody td:nth-child(2){grid-row:1/4}
+  main .dt-wish-table tbody td:nth-child(2) img{display:block;box-sizing:border-box;width:84px!important;max-width:84px!important;height:84px;margin:0!important;padding:0!important;object-fit:cover}
+  main .dt-wish-table h3,main .dt-wish-table h6{margin:0!important}
+  main .dt-wish-table h3{font-size:19px}
+  main .dt-wish-table tbody td:nth-child(3){grid-area:1/3}
+  main .dt-wish-table tbody td:nth-child(4){grid-area:2/3}
+  main .dt-wish-table tbody td:nth-child(5){grid-area:2/4}
+  main .dt-wish-table tbody td:nth-child(6){grid-area:3/3/4/5}
+  main .dt-wish-table tbody td:nth-child(7){grid-area:1/4;text-align:right!important}
+}
+main .shopping-summery table tr{border:0!important}
+main .stock-status.out-stock{background:#fdeceb;color:#b3261e}
+main .form-group input:not([type=checkbox]):not([type=radio]),main .form-group textarea{border:1px solid var(--dt-line)}
+
+/* Gold and black: readable labels, links, stock text, security code and pop-up ticks */
+.text-muted{color:#666!important}
+main .btn-link{color:var(--dt-brand)!important}
+main .text-new,main .text-hot,main .text-sale,main .text-best{color:var(--dt-ink)!important}
+#quickViewModal .text-success{color:#0d7a45!important}
+#quickViewModal .button-add-to-cart{background-color:var(--dt-gold)!important;color:var(--dt-ink)!important}
+#quickViewModal .button-add-to-cart:hover{background-color:var(--dt-gold-light)!important}
+.swal2-popup .swal2-icon.swal2-success{border-color:var(--dt-gold)!important;color:var(--dt-gold)!important}
+.swal2-popup .swal2-success [class^=swal2-success-line]{background-color:var(--dt-gold)!important}
+.swal2-popup .swal2-success .swal2-success-ring{border-color:#e2cd9b!important}
+.swal2-popup .swal2-timer-progress-bar{background:var(--dt-gold)}

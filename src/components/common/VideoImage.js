@@ -8,7 +8,7 @@ import { getImageUrl } from '../../utils/imageUtils';
 const VideoImage = ({ src, alt, className, onLoad, fallback }) => {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
-  const [imageSrc, setImageSrc] = useState(fallback || src); // Start with fallback
+  const [imageSrc, setImageSrc] = useState(src && src.endsWith('.mp4') ? fallback || src : src);
   const [error, setError] = useState(false);
   const [extracting, setExtracting] = useState(false);
 

@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
-import { getImageUrl } from '../../utils/imageUtils';
+import { getImageUrl, PLACEHOLDER_IMAGE } from '../../utils/imageUtils';
 import './ShopWishlist.css';
+import { formatPrice } from '../../config/store';
 
 const ShopWishlist = () => {
-  const { wishlistItems, removeFromWishlist, clearWishlist, loading } = useWishlist();
+  const { wishlistItems, removeFromWishlist, clearWishlist } = useWishlist();
   const { addToCart } = useCart();
   const { isAuthenticated } = useAuth();
   const [selectedItems, setSelectedItems] = useState([]);
@@ -41,28 +42,18 @@ const ShopWishlist = () => {
   };
 
   const handleAddSelectedToCart = () => {
-    const itemsToAdd = wishlistItems.filter(item => selectedItems.includes(item.id));
+    const itemsToAdd = wishlistItems.filter(item => selectedItems.includes(item.id) && item.product.stock !== 0);
     itemsToAdd.forEach(item => handleAddToCart(item));
     setSelectedItems([]);
   };
 
   const handleRemove = async (item) => {
+    setSelectedItems(selectedItems.filter((id) => id !== item.id));
     await removeFromWishlist(item.productId, item.product?.productName);
   };
 
   const handleAddToCart = (item) => {
-    const product = {
-      id: item.productId,
-      productName: item.product?.productName,
-      name: item.product?.productName,
-      price: item.product?.price,
-      image: item.product?.imagePath,
-      imagePath: item.product?.imagePath,
-      unit: item.product?.unit,
-      sku: item.product?.sku,
-      category: item.product?.category
-    };
-    addToCart(product);
+    addToCart(item.product);
   };
 
   const handleClearWishlist = async () => {
@@ -89,20 +80,6 @@ const ShopWishlist = () => {
     );
   }
 
-  if (loading) {
-    return (
-      <div className="page-content pt-150 pb-150">
-        <div className="container">
-          <div className="text-center">
-            <div className="spinner-border text-success" role="status">
-              <span className="visually-hidden">Loading...</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <main className="main">
       <div className="page-header breadcrumb-wrap">
@@ -120,7 +97,7 @@ const ShopWishlist = () => {
             <div className="mb-50">
               <h1 className="heading-2 mb-10">Your Wishlist</h1>
               <h6 className="text-body">
-                There are <span className="text-brand">{wishlistItems.length}</span> products in your wishlist
+                There are <span className="text-brand">{wishlistItems.length}</span> {wishlistItems.length === 1 ? 'product' : 'products'} in your wishlist
               </h6>
             </div>
             
@@ -135,7 +112,7 @@ const ShopWishlist = () => {
               </div>
             ) : (
               <>
-                <div className="table-responsive shopping-summery">
+                <div className="table-responsive shopping-summery dt-wish-table">
                   <table className="table table-wishlist">
                     <thead>
                       <tr className="main-heading">
@@ -181,7 +158,7 @@ const ShopWishlist = () => {
                             </td>
                             <td className="image product-thumbnail pt-40">
                               <img 
-                                src={getImageUrl(product.imagePath) || '/assets/imgs/shop/product-1-1.jpg'} 
+                                src={getImageUrl(product.imagePath) || PLACEHOLDER_IMAGE} 
                                 alt={product.productName}
                               />
                             </td>
@@ -194,24 +171,19 @@ const ShopWishlist = () => {
                                   {product.productName}
                                 </Link>
                               </h6>
-                              <div className="product-rate-cover">
-                                <div className="product-rate d-inline-block">
-                                  <div className="product-rating" style={{ width: '90%' }}></div>
-                                </div>
-                                <span className="font-small ml-5 text-muted"> (4.0)</span>
-                              </div>
                             </td>
                             <td className="price" data-title="Price">
-                              <h3 className="text-brand">{Math.round(product.price || 0)}</h3>
+                              <h3 className="text-brand">{formatPrice(product.price || 0)}</h3>
                             </td>
                             <td className="text-center detail-info" data-title="Stock">
-                              <span className="stock-status in-stock mb-0">
-                                {product.stockStatus || 'In Stock'}
+                              <span className={`stock-status mb-0 ${product.stock === 0 ? 'out-stock' : 'in-stock'}`}>
+                                {product.stock === 0 ? 'Out of stock' : 'In stock'}
                               </span>
                             </td>
                             <td className="text-right" data-title="Cart">
                               <button 
                                 className="btn btn-sm btn-fill-out"
+                                disabled={product.stock === 0}
                                 onClick={() => handleAddToCart(item)}
                               >
                                 <i className="fi-rs-shopping-bag mr-5"></i>Add to cart
@@ -220,6 +192,7 @@ const ShopWishlist = () => {
                             <td className="action text-center" data-title="Remove">
                               <button
                                 type="button"
+                                aria-label={`Remove ${product.productName}`}
                                 className="text-body"
                                 onClick={(e) => {
                                   e.preventDefault();

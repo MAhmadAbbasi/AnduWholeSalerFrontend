@@ -2,8 +2,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useCompare } from '../../context/CompareContext';
 import { useCart } from '../../context/CartContext';
-import { getImageUrl, getUnsplashFallback } from '../../utils/imageUtils';
+import { getImageUrl, PLACEHOLDER_IMAGE } from '../../utils/imageUtils';
 import { getSafeHtml } from '../../utils/sanitizeHtml';
+import { formatPrice } from '../../config/store';
 
 const ShopCompare = () => {
   const { compareItems, removeFromCompare, clearCompare, loading } = useCompare();
@@ -38,7 +39,7 @@ const ShopCompare = () => {
       <div className="page-content pt-150 pb-150">
         <div className="container">
           <div className="text-center">
-            <div className="spinner-border text-success" role="status">
+            <div className="spinner-border" role="status">
               <span className="visually-hidden">Loading...</span>
             </div>
           </div>
@@ -103,7 +104,7 @@ const ShopCompare = () => {
                           return (
                             <td className="row_img" key={item.id}>
                               <img 
-                                src={getImageUrl(imagePath) || getUnsplashFallback(0)} 
+                                src={getImageUrl(imagePath) || PLACEHOLDER_IMAGE} 
                                 alt={productName}
                                 style={{ width: '200px', height: '200px', objectFit: 'cover' }}
                               />
@@ -133,24 +134,7 @@ const ShopCompare = () => {
                           const price = item.price || item.product?.price || 0;
                           return (
                             <td className="product_price" key={item.id}>
-                              <h4 className="price text-brand">{Math.round(price)}</h4>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                      <tr className="pr_rating">
-                        <td className="text-muted font-sm fw-600 font-heading">Rating</td>
-                        {compareItems.map((item) => {
-                          return (
-                            <td key={item.id}>
-                              <div className="rating_wrap">
-                                <div className="rating">
-                                  <div className="product-rate d-inline-block">
-                                    <div className="product-rating" style={{ width: '90%' }}></div>
-                                  </div>
-                                  <span className="rating_num">(4.0)</span>
-                                </div>
-                              </div>
+                              <h4 className="price text-brand">{formatPrice(price)}</h4>
                             </td>
                           );
                         })}

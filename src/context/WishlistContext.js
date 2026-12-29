@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { showSuccess, showError } from '../utils/swal';
-import { getWishlist, addToWishlist as apiAddToWishlist, removeFromWishlist as apiRemoveFromWishlist, clearWishlist as apiClearWishlist } from '../utils/api';
+import { getProducts } from '../utils/api';
+import { toCardProduct } from '../utils/product';
 
 const WishlistContext = createContext();
 
@@ -13,108 +14,108 @@ export const useWishlist = () => {
   return context;
 };
 
+// The backend has no wishlist endpoint, so each customer's list is kept in this browser.
+const readList = (key) => {
+  try {
+    const list = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(list) ? list.filter((item) => item?.productId && item.product) : [];
+  } catch {
+    return [];
+  }
+};
+
+const snapshot = ({ id, name, productName, price, image, imagePath, category, categoryId, sku, unit, stock }) =>
+  ({ id, name, productName, price, image, imagePath, category, categoryId, sku, unit, stock });
+
+// Saved products can be out of date: take price, photo and stock from the live catalogue.
+const withLiveDetails = (list, catalogue) => {
+  if (!catalogue?.length) return list;
+  const live = new Map(catalogue.map((p) => [String(p.id), p]));
+  return list.map((item) => {
+    const match = live.get(String(item.productId));
+    return { ...item, product: match ? snapshot(toCardProduct(match)) : { ...item.product, stock: 0 } };
+  });
+};
+
 export const WishlistProvider = ({ children }) => {
+  const { user, isAuthenticated } = useAuth();
+  const owner = isAuthenticated ? user.id || user.customerEmail || user.email : null;
+  const storageKey = owner ? `wishlistItems:${owner}` : null;
   const [wishlistItems, setWishlistItems] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const { isAuthenticated, token } = useAuth();
 
-  // Load wishlist from API when authenticated
   useEffect(() => {
-    if (isAuthenticated && token) {
-      loadWishlist();
-    } else {
+    if (!storageKey) {
       setWishlistItems([]);
+      return undefined;
     }
-  }, [isAuthenticated, token]);
+    let current = true;
+    const refresh = () => setWishlistItems(readList(storageKey));
+    refresh();
+    if (readList(storageKey).length > 0) {
+      getProducts().then((catalogue) => {
+        if (current) setWishlistItems(withLiveDetails(readList(storageKey), catalogue));
+      });
+    }
+    // Keep other open tabs in step.
+    const onStorage = (e) => {
+      if (e.key === storageKey) refresh();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      current = false;
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [storageKey]);
 
-  const loadWishlist = async () => {
+  // Saves first, so a success message is only shown when the list was really stored.
+  const save = useCallback((list) => {
     try {
-      setLoading(true);
-      const data = await getWishlist();
-      setWishlistItems(data || []);
-    } catch (error) {
-      console.error('Error loading wishlist:', error);
-    } finally {
-      setLoading(false);
+      localStorage.setItem(storageKey, JSON.stringify(list));
+      setWishlistItems(list);
+      return true;
+    } catch {
+      showError('Error', 'Your browser could not save the wishlist');
+      return false;
     }
-  };
+  }, [storageKey]);
 
   const addToWishlist = async (product) => {
-    if (!isAuthenticated) {
+    if (!storageKey) {
       showError('Authentication Required', 'Please login to add items to your wishlist');
       return false;
     }
-
-    try {
-      const result = await apiAddToWishlist(product.id);
-      if (result) {
-        await loadWishlist(); // Reload wishlist
-        showSuccess(
-          'Added to Wishlist!',
-          `${product.productName || product.name} has been added to your wishlist`,
-          2000
-        );
-        return true;
-      }
-    } catch (error) {
-      const errorMessage = error.message || 'Failed to add to wishlist';
-      if (errorMessage.includes('already in wishlist')) {
-        showError('Already in Wishlist', 'This product is already in your wishlist');
-      } else {
-        showError('Error', errorMessage);
-      }
+    const list = readList(storageKey);
+    if (list.some((item) => String(item.productId) === String(product.id))) {
+      showError('Already in Wishlist', 'This product is already in your wishlist');
       return false;
     }
+    if (!save([...list, { id: product.id, productId: product.id, product: snapshot(product) }])) return false;
+    showSuccess('Added to Wishlist!', `${product.productName || product.name} has been added to your wishlist`, 2000);
+    return true;
   };
 
   const removeFromWishlist = async (productId, productName = '') => {
-    if (!isAuthenticated) {
-      return false;
-    }
-
-    try {
-      await apiRemoveFromWishlist(productId);
-      setWishlistItems(prev => prev.filter(item => item.productId !== productId));
-      showSuccess(
-        'Removed from Wishlist',
-        `${productName || 'Item'} has been removed from your wishlist`,
-        2000
-      );
-      return true;
-    } catch (error) {
-      showError('Error', error.message || 'Failed to remove from wishlist');
-      return false;
-    }
+    if (!storageKey) return false;
+    if (!save(readList(storageKey).filter((item) => String(item.productId) !== String(productId)))) return false;
+    showSuccess('Removed from Wishlist', `${productName || 'Item'} has been removed from your wishlist`, 2000);
+    return true;
   };
 
   const clearWishlist = async () => {
-    if (!isAuthenticated) {
-      return false;
-    }
-
-    try {
-      await apiClearWishlist();
-      setWishlistItems([]);
-      showSuccess('Wishlist Cleared', 'All items have been removed from your wishlist', 2000);
-      return true;
-    } catch (error) {
-      showError('Error', error.message || 'Failed to clear wishlist');
-      return false;
-    }
+    if (!storageKey || !save([])) return false;
+    showSuccess('Wishlist Cleared', 'All items have been removed from your wishlist', 2000);
+    return true;
   };
 
-  const isInWishlist = (productId) => {
-    return wishlistItems.some(item => item.productId === productId);
-  };
+  const isInWishlist = (productId) => wishlistItems.some((item) => String(item.productId) === String(productId));
 
   const value = {
     wishlistItems,
-    loading,
     addToWishlist,
     removeFromWishlist,
     clearWishlist,
     isInWishlist,
-    wishlistCount: wishlistItems.length
+    wishlistCount: wishlistItems.length,
   };
 
   return <WishlistContext.Provider value={value}>{children}</WishlistContext.Provider>;

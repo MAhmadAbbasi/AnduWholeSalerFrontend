@@ -10,7 +10,8 @@ import {
   changePassword
 } from '../../utils/api';
 import { showSuccess, showError, showLoading, closeAlert, showInfo } from '../../utils/swal';
-import { getUnsplashFallback, getImageUrl } from '../../utils/imageUtils';
+import { handleImageError, PLACEHOLDER_IMAGE, getImageUrl } from '../../utils/imageUtils';
+import { formatPrice } from '../../config/store';
 
 const Account = () => {
   const navigate = useNavigate();
@@ -462,7 +463,7 @@ const Account = () => {
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
-                            color: activeTab === 'dashboard' ? '#3BB77E' : '#333',
+                            color: activeTab === 'dashboard' ? '#8f6a1b' : '#333',
                             textDecoration: 'none',
                             fontSize: '14px',
                             fontWeight: activeTab === 'dashboard' ? '500' : '400',
@@ -498,7 +499,7 @@ const Account = () => {
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
-                            color: activeTab === 'orders' ? '#3BB77E' : '#333',
+                            color: activeTab === 'orders' ? '#8f6a1b' : '#333',
                             textDecoration: 'none',
                             fontSize: '14px',
                             fontWeight: activeTab === 'orders' ? '500' : '400',
@@ -534,7 +535,7 @@ const Account = () => {
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
-                            color: activeTab === 'track-orders' ? '#3BB77E' : '#333',
+                            color: activeTab === 'track-orders' ? '#8f6a1b' : '#333',
                             textDecoration: 'none',
                             fontSize: '14px',
                             fontWeight: activeTab === 'track-orders' ? '500' : '400',
@@ -570,7 +571,7 @@ const Account = () => {
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
-                            color: activeTab === 'address' ? '#3BB77E' : '#333',
+                            color: activeTab === 'address' ? '#8f6a1b' : '#333',
                             textDecoration: 'none',
                             fontSize: '14px',
                             fontWeight: activeTab === 'address' ? '500' : '400',
@@ -606,7 +607,7 @@ const Account = () => {
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
-                            color: activeTab === 'account-detail' ? '#3BB77E' : '#333',
+                            color: activeTab === 'account-detail' ? '#8f6a1b' : '#333',
                             textDecoration: 'none',
                             fontSize: '14px',
                             fontWeight: activeTab === 'account-detail' ? '500' : '400',
@@ -761,7 +762,7 @@ const Account = () => {
                                             {order.status}
                                           </span>
                                         </td>
-                                        <td>{Math.round(Number(order.amount || order.totalAmount))} for {order.itemCount || getOrderItemCount(order)} item{(order.itemCount || getOrderItemCount(order)) !== 1 ? 's' : ''}</td>
+                                        <td>{formatPrice(Number(order.amount || order.totalAmount))} for {order.itemCount || getOrderItemCount(order)} item{(order.itemCount || getOrderItemCount(order)) !== 1 ? 's' : ''}</td>
                                         <td>
                                           <button
                                             className="btn btn-small d-block"
@@ -853,7 +854,7 @@ const Account = () => {
                                     <div className="card-body">
                                       <p><strong>Order Number:</strong> {trackedOrder.orderNumber}</p>
                                       <p><strong>Status:</strong> {trackedOrder.status}</p>
-                                      <p><strong>Total:</strong> {Math.round(Number(trackedOrder.totalAmount))}</p>
+                                      <p><strong>Total:</strong> {formatPrice(Number(trackedOrder.totalAmount))}</p>
                                       <p><strong>Date:</strong> {formatDate(trackedOrder.createdAt)}</p>
                                       <p><strong>Shipping Address:</strong> {trackedOrder.shippingAddress}</p>
                                       {trackedOrder.items && trackedOrder.items.length > 0 && (
@@ -862,7 +863,7 @@ const Account = () => {
                                           <ul>
                                             {trackedOrder.items.map((item, index) => (
                                               <li key={index}>
-                                                Quantity: {item.quantity} - Price: {Math.round(Number(item.price))}
+                                                Quantity: {item.quantity} - Price: {formatPrice(Number(item.price))}
                                               </li>
                                             ))}
                                           </ul>
@@ -1028,7 +1029,7 @@ const Account = () => {
                                       onClick={() => handleEditAddress('Billing')}
                                       style={{
                                         padding: '8px 20px',
-                                        backgroundColor: '#3BB77E',
+                                        backgroundColor: '#111111',
                                         color: '#fff',
                                         border: 'none',
                                         borderRadius: '4px',
@@ -1038,10 +1039,10 @@ const Account = () => {
                                         transition: 'all 0.3s ease'
                                       }}
                                       onMouseEnter={(e) => {
-                                        e.currentTarget.style.backgroundColor = '#2ea66a';
+                                        e.currentTarget.style.backgroundColor = '#333333';
                                       }}
                                       onMouseLeave={(e) => {
-                                        e.currentTarget.style.backgroundColor = '#3BB77E';
+                                        e.currentTarget.style.backgroundColor = '#111111';
                                       }}
                                     >
                                       Edit
@@ -1197,7 +1198,7 @@ const Account = () => {
                                       onClick={() => handleEditAddress('Shipping')}
                                       style={{
                                         padding: '8px 20px',
-                                        backgroundColor: '#3BB77E',
+                                        backgroundColor: '#111111',
                                         color: '#fff',
                                         border: 'none',
                                         borderRadius: '4px',
@@ -1207,10 +1208,10 @@ const Account = () => {
                                         transition: 'all 0.3s ease'
                                       }}
                                       onMouseEnter={(e) => {
-                                        e.currentTarget.style.backgroundColor = '#2ea66a';
+                                        e.currentTarget.style.backgroundColor = '#333333';
                                       }}
                                       onMouseLeave={(e) => {
-                                        e.currentTarget.style.backgroundColor = '#3BB77E';
+                                        e.currentTarget.style.backgroundColor = '#111111';
                                       }}
                                     >
                                       Edit
@@ -1394,7 +1395,7 @@ const Account = () => {
                   </div>
                   <div className="col-md-6">
                     <p><strong>Payment Status:</strong> {viewingOrder.paymentStatus || 'Pending'}</p>
-                    <p><strong>Total Amount:</strong> ${Math.round(Number(viewingOrder.totalAmount))}</p>
+                    <p><strong>Total Amount:</strong> {formatPrice(Number(viewingOrder.totalAmount))}</p>
                   </div>
                 </div>
 
@@ -1437,7 +1438,7 @@ const Account = () => {
                               border: '1px solid #ececec'
                             }}>
                               <img 
-                                src={getImageUrl(item.imagePath) || getUnsplashFallback(index)} 
+                                src={getImageUrl(item.imagePath) || PLACEHOLDER_IMAGE} 
                                 alt={item.productName || 'Product'}
                                 style={{ 
                                   width: '100%', 
@@ -1447,7 +1448,7 @@ const Account = () => {
                                   maxWidth: '100%',
                                   maxHeight: '100%'
                                 }}
-                                onError={(e) => { e.target.src = getUnsplashFallback(index); }}
+                                onError={handleImageError}
                               />
                             </div>
                           </td>
@@ -1456,13 +1457,13 @@ const Account = () => {
                             {item.productSku && <p className="font-xs text-muted mb-0">SKU: {item.productSku}</p>}
                           </td>
                           <td className="text-center">
-                            <h6 className="text-brand">${Math.round(Number(item.price || item.unitPrice))}</h6>
+                            <h6 className="text-brand">{formatPrice(Number(item.price || item.unitPrice))}</h6>
                           </td>
                           <td className="text-center">
                             <h6>{item.quantity}</h6>
                           </td>
                           <td className="text-center">
-                            <h6 className="text-brand">${Math.round(Number(item.price || item.unitPrice) * Number(item.quantity))}</h6>
+                            <h6 className="text-brand">{formatPrice(Number(item.price || item.unitPrice) * Number(item.quantity))}</h6>
                           </td>
                         </tr>
                       ))}
@@ -1486,7 +1487,7 @@ const Account = () => {
                                 <h6 className="text-muted">Subtotal</h6>
                               </td>
                               <td className="cart_total_amount">
-                                <h5 className="text-brand text-end">${Math.round(Number(viewingOrder.subTotal || viewingOrder.totalAmount))}</h5>
+                                <h5 className="text-brand text-end">{formatPrice(Number(viewingOrder.subTotal || viewingOrder.totalAmount))}</h5>
                               </td>
                             </tr>
                             {viewingOrder.shipping > 0 && (
@@ -1495,7 +1496,7 @@ const Account = () => {
                                   <h6 className="text-muted">Shipping</h6>
                                 </td>
                                 <td className="cart_total_amount">
-                                  <h5 className="text-heading text-end">${Math.round(Number(viewingOrder.shipping))}</h5>
+                                  <h5 className="text-heading text-end">{formatPrice(Number(viewingOrder.shipping))}</h5>
                                 </td>
                               </tr>
                             )}
@@ -1505,7 +1506,7 @@ const Account = () => {
                                   <h6 className="text-muted">Discount</h6>
                                 </td>
                                 <td className="cart_total_amount">
-                                  <h5 className="text-danger text-end">-${Math.round(Number(viewingOrder.discount))}</h5>
+                                  <h5 className="text-danger text-end">-{formatPrice(Number(viewingOrder.discount))}</h5>
                                 </td>
                               </tr>
                             )}
@@ -1515,7 +1516,7 @@ const Account = () => {
                                   <h6 className="text-muted">Tax</h6>
                                 </td>
                                 <td className="cart_total_amount">
-                                  <h5 className="text-heading text-end">${Math.round(Number(viewingOrder.tax))}</h5>
+                                  <h5 className="text-heading text-end">{formatPrice(Number(viewingOrder.tax))}</h5>
                                 </td>
                               </tr>
                             )}
@@ -1524,7 +1525,7 @@ const Account = () => {
                                 <h6 className="text-muted">Total</h6>
                               </td>
                               <td className="cart_total_amount">
-                                <h4 className="text-brand text-end">${Math.round(Number(viewingOrder.totalAmount))}</h4>
+                                <h4 className="text-brand text-end">{formatPrice(Number(viewingOrder.totalAmount))}</h4>
                               </td>
                             </tr>
                           </tbody>

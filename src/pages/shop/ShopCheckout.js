@@ -4,8 +4,9 @@ import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { createOrder, getCustomerByEmail, getCustomerAddresses, createOrUpdateAddress } from '../../utils/api';
 import { showSuccess, showError, showLoading, closeAlert } from '../../utils/swal';
-import { getUnsplashFallback, getImageUrl } from '../../utils/imageUtils';
+import { handleImageError, PLACEHOLDER_IMAGE, getImageUrl } from '../../utils/imageUtils';
 import './ShopCheckout.css';
+import { formatPrice } from '../../config/store';
 
 const ShopCheckout = () => {
   const { cartItems, getCartTotals, clearCart } = useCart();
@@ -26,7 +27,7 @@ const ShopCheckout = () => {
     lastName: '',
     billingAddress: '',
     billingAddress2: '',
-    country: '',
+    country: 'PK',
     city: '',
     zipcode: '',
     phone: '',
@@ -41,7 +42,7 @@ const ShopCheckout = () => {
     shipFirstName: '',
     shipLastName: '',
     shipCompanyName: '',
-    shipCountry: '',
+    shipCountry: 'PK',
     shipAddress: '',
     shipAddress2: '',
     shipState: '',
@@ -49,10 +50,7 @@ const ShopCheckout = () => {
     shipZipcode: '',
     
     // Payment
-    paymentMethod: 'cash_on_delivery',
-    
-    // Coupon
-    couponCode: ''
+    paymentMethod: 'cash_on_delivery'
   });
 
   const handleInputChange = (e) => {
@@ -74,12 +72,6 @@ const ShopCheckout = () => {
     e.preventDefault();
     // TODO: Implement login functionality
     console.log('Login:', { email: formData.email, password: formData.password });
-  };
-
-  const handleApplyCoupon = (e) => {
-    e.preventDefault();
-    // TODO: Implement coupon functionality
-    console.log('Apply coupon:', formData.couponCode);
   };
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -476,47 +468,6 @@ const ShopCheckout = () => {
                   </div>
                 </div>
               </div>
-              <div className="col-lg-6">
-                <div className="toggle_info">
-                  <span>
-                    <i className="fi-rs-label mr-10"></i>
-                    <span className="text-muted font-lg">Have a coupon? </span>
-                    <button 
-                      type="button"
-                      className="font-lg border-0 bg-transparent p-0" 
-                      onClick={() => {
-                        const collapse = document.getElementById('couponform');
-                        if (collapse) {
-                          collapse.classList.toggle('show');
-                        }
-                      }}
-                    >
-                      Click here to enter your code
-                    </button>
-                  </span>
-                </div>
-                <div className="panel-collapse collapse coupon_form" id="couponform">
-                  <div className="panel-body">
-                    <p className="mb-30 font-sm">
-                      If you have a coupon code, please apply it below.
-                    </p>
-                    <form method="post" className="apply-coupon" onSubmit={handleApplyCoupon}>
-                      <div className="form-group">
-                        <input 
-                          type="text" 
-                          name="couponCode"
-                          placeholder="Enter Coupon Code..."
-                          value={formData.couponCode}
-                          onChange={handleInputChange}
-                        />
-                      </div>
-                      <div className="form-group">
-                        <button className="btn btn-md" type="submit" name="applyCoupon">Apply Coupon</button>
-                      </div>
-                    </form>
-                  </div>
-                </div>
-              </div>
             </div>
 
             <div className="row">
@@ -613,13 +564,6 @@ const ShopCheckout = () => {
                         onChange={handleInputChange}
                       >
                         <option value="">Select an option...</option>
-                        <option value="US">USA (US)</option>
-                        <option value="GB">United Kingdom (UK)</option>
-                        <option value="CA">Canada</option>
-                        <option value="AU">Australia</option>
-                        <option value="DE">Germany</option>
-                        <option value="FR">France</option>
-                        <option value="IN">India</option>
                         <option value="PK">Pakistan</option>
                         {/* Add more countries as needed */}
                       </select>
@@ -864,13 +808,6 @@ const ShopCheckout = () => {
                             onChange={handleInputChange}
                           >
                             <option value="">Select an option...</option>
-                            <option value="US">USA (US)</option>
-                            <option value="GB">United Kingdom (UK)</option>
-                            <option value="CA">Canada</option>
-                            <option value="AU">Australia</option>
-                            <option value="DE">Germany</option>
-                            <option value="FR">France</option>
-                            <option value="IN">India</option>
                             <option value="PK">Pakistan</option>
                           </select>
                         </div>
@@ -952,8 +889,8 @@ const ShopCheckout = () => {
                       <tr key={item.id}>
                         <td className="image product-thumbnail">
                           <img 
-                            src={getImageUrl(item.image) || item.image || getUnsplashFallback(0)}
-                            onError={(e) => { e.target.src = getUnsplashFallback(0); }} 
+                            src={getImageUrl(item.image) || PLACEHOLDER_IMAGE}
+                            onError={handleImageError} 
                             alt={item.productName || item.name} 
                           />
                         </td>
@@ -966,18 +903,12 @@ const ShopCheckout = () => {
                               {item.productName || item.name}
                             </Link>
                           </h6>
-                          <div className="product-rate-cover">
-                            <div className="product-rate d-inline-block">
-                              <div className="product-rating" style={{ width: '90%' }}></div>
-                            </div>
-                            <span className="font-small ml-5 text-muted"> (4.0)</span>
-                          </div>
                         </td>
                         <td>
                           <h6 className="text-muted pl-20 pr-20">x {item.quantity}</h6>
                         </td>
                         <td>
-                          <h4 className="text-brand">{Math.round((Number(item.price) || 0) * (Number(item.quantity) || 0))}</h4>
+                          <h4 className="text-brand">{formatPrice((Number(item.price) || 0) * (Number(item.quantity) || 0))}</h4>
                         </td>
                       </tr>
                     ))}
@@ -993,7 +924,7 @@ const ShopCheckout = () => {
                         <h6 className="text-muted">Subtotal</h6>
                       </td>
                       <td className="cart_total_amount">
-                        <h4 className="text-brand text-end">{Math.round(Number(totals.subtotal) || 0)}</h4>
+                        <h4 className="text-brand text-end">{formatPrice(Number(totals.subtotal) || 0)}</h4>
                       </td>
                     </tr>
                     <tr>
@@ -1002,7 +933,7 @@ const ShopCheckout = () => {
                       </td>
                       <td className="cart_total_amount">
                         <h5 className="text-heading text-end">
-                          {Number(totals.shipping) === 0 ? 'Free' : `${Math.round(Number(totals.shipping) || 0)}`}
+                          {Number(totals.shipping) === 0 ? 'Free' : `${formatPrice(totals.shipping)}`}
                         </h5>
                       </td>
                     </tr>
@@ -1011,7 +942,7 @@ const ShopCheckout = () => {
                         <h6 className="text-muted">Total</h6>
                       </td>
                       <td className="cart_total_amount">
-                        <h4 className="text-brand text-end">{Math.round(Number(totals.total) || 0)}</h4>
+                        <h4 className="text-brand text-end">{formatPrice(Number(totals.total) || 0)}</h4>
                       </td>
                     </tr>
                   </tbody>
@@ -1064,7 +995,7 @@ const ShopCheckout = () => {
                     onChange={handleInputChange}
                   />
                   <label className="form-check-label" htmlFor="onlineGateway">
-                    Online Getway
+                    Online Gateway
                   </label>
                 </div>
               </div>

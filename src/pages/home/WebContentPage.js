@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { useWebContent } from '../../context/WebContentContext';
 import { getImageUrl } from '../../utils/imageUtils';
@@ -6,53 +6,10 @@ import { getSafeHtml } from '../../utils/sanitizeHtml';
 
 const WebContentPage = () => {
   const { header, banner, slider, nearSlider, footer, loading, error } = useWebContent();
-  const sliderRef = useRef(null);
-  const sliderInitialized = useRef(false);
-
-  // Initialize slider after content loads
-  useEffect(() => {
-    if (slider.length === 0 || sliderInitialized.current) return;
-
-    const initSlider = () => {
-      if (window.jQuery && window.jQuery.fn.slick) {
-        const $slider = window.jQuery(sliderRef.current);
-        if ($slider.length && !$slider.hasClass('slick-initialized')) {
-          $slider.slick({
-            slidesToShow: 1,
-            slidesToScroll: 1,
-            fade: true,
-            loop: true,
-            dots: true,
-            arrows: true,
-            autoplay: true,
-            autoplaySpeed: 4000,
-            prevArrow: '<span class="slider-btn slider-prev"><i class="fi-rs-angle-left"></i></span>',
-            nextArrow: '<span class="slider-btn slider-next"><i class="fi-rs-angle-right"></i></span>'
-          });
-          sliderInitialized.current = true;
-        }
-      }
-    };
-
-    const timer = setTimeout(initSlider, 300);
-    return () => {
-      clearTimeout(timer);
-      if (sliderInitialized.current && window.jQuery) {
-        try {
-          const $slider = window.jQuery(sliderRef.current);
-          if ($slider.hasClass('slick-initialized')) {
-            $slider.slick('unslick');
-          }
-        } catch (e) { /* ignore */ }
-        sliderInitialized.current = false;
-      }
-    };
-  }, [slider]);
-
   if (loading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '50vh' }}>
-        <div style={{ fontSize: '16px', color: '#3BB77E', fontWeight: '500' }}>Loading content...</div>
+        <div style={{ fontSize: '16px', color: '#8f6a1b', fontWeight: '500' }}>Loading content...</div>
       </div>
     );
   }
@@ -133,7 +90,7 @@ const WebContentPage = () => {
                         {item.title && <h3 style={{ color: '#fff', marginBottom: '5px' }}>{item.title}</h3>}
                         {item.subtitle && <p style={{ color: '#ddd', marginBottom: '8px' }}>{item.subtitle}</p>}
                         {item.buttonText && (
-                          <span className="btn btn-sm" style={{ background: '#3BB77E', color: '#fff', border: 'none' }}>
+                          <span className="btn btn-sm" style={{ background: '#111111', color: '#fff', border: 'none' }}>
                             {item.buttonText}
                           </span>
                         )}
@@ -151,9 +108,11 @@ const WebContentPage = () => {
       {slider.length > 0 && (
         <section className="web-content-slider mb-30">
           <div className="container">
-            <div className="hero-slider-1 style-1 dot-style-1 dot-style-1-position-1" ref={sliderRef}>
+            <div style={{ display: 'flex', gap: '16px', overflowX: 'auto', scrollSnapType: 'x mandatory' }}>
               {slider.map((item) => (
                 <div key={item.id} className="single-hero-slider single-animation-wrap" style={{
+                  flex: '0 0 100%',
+                  scrollSnapAlign: 'start',
                   borderRadius: '15px',
                   overflow: 'hidden',
                   position: 'relative',
@@ -166,11 +125,11 @@ const WebContentPage = () => {
                     position: 'absolute', top: '50%', left: '40px',
                     transform: 'translateY(-50%)', zIndex: 2, maxWidth: '50%'
                   }}>
-                    {item.subtitle && <h4 className="animated" style={{ color: '#253D4E' }}>{item.subtitle}</h4>}
-                    {item.title && <h2 className="animated fw-900" style={{ fontSize: '36px', color: '#253D4E' }}>
+                    {item.subtitle && <h4 className="animated" style={{ color: '#111111' }}>{item.subtitle}</h4>}
+                    {item.title && <h2 className="animated fw-900" style={{ fontSize: '36px', color: '#111111' }}>
                       {item.title}
                     </h2>}
-                    {item.content && <p className="animated" style={{ color: '#7E7E7E' }}>{item.content}</p>}
+                    {item.content && <p className="animated" style={{ color: '#666666' }}>{item.content}</p>}
                     {item.buttonText && item.linkUrl && (
                       item.linkUrl.startsWith('http') ? (
                         <a href={item.linkUrl} target="_blank" rel="noopener noreferrer"
@@ -206,10 +165,10 @@ const WebContentPage = () => {
                       <div className="banner-text" style={{
                         position: 'absolute', top: '20px', left: '20px', zIndex: 1
                       }}>
-                        {item.title && <h4 style={{ fontWeight: 600, color: '#253D4E' }}>{item.title}</h4>}
-                        {item.subtitle && <p style={{ color: '#7E7E7E' }}>{item.subtitle}</p>}
+                        {item.title && <h4 style={{ fontWeight: 600, color: '#111111' }}>{item.title}</h4>}
+                        {item.subtitle && <p style={{ color: '#666666' }}>{item.subtitle}</p>}
                         {item.buttonText && (
-                          <span className="btn btn-xs" style={{ background: '#3BB77E', color: '#fff', border: 'none' }}>
+                          <span className="btn btn-xs" style={{ background: '#111111', color: '#fff', border: 'none' }}>
                             {item.buttonText} <i className="fi-rs-arrow-small-right"></i>
                           </span>
                         )}
@@ -239,7 +198,7 @@ const WebContentPage = () => {
                     {item.content && <div style={{ fontSize: '13px' }} dangerouslySetInnerHTML={getSafeHtml(item.content)} />}
                     {item.buttonText && item.linkUrl && (
                       renderLink(item,
-                        <span className="btn btn-xs mt-10" style={{ background: '#3BB77E', color: '#fff' }}>
+                        <span className="btn btn-xs mt-10" style={{ background: '#111111', color: '#fff' }}>
                           {item.buttonText}
                         </span>
                       )

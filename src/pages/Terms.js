@@ -1,4 +1,5 @@
 import React from 'react';
+import STORE from '../config/store';
 
 const Terms = () => {
   return (
@@ -22,8 +23,7 @@ const Terms = () => {
                 
                 <p className="mb-20">
                   <strong>Effective Date:</strong> April 22, 2026<br />
-                  <strong>Website:</strong> https://aanduwholesellerllc.com/<br />
-                  <strong>Business Name:</strong> A and U Wholeseller
+                  <strong>Business Name:</strong> {STORE.name}
                 </p>
 
                 <p className="mb-30">
@@ -39,7 +39,7 @@ const Terms = () => {
 
                 <h2 className="mt-50 mb-20">2. Products & Pricing</h2>
                 <ul className="mb-30">
-                  <li>We operate as a value-based eCommerce store (commonly known as a "one dollar shop").</li>
+                  <li>We sell the products listed on this website.</li>
                   <li>Product prices, availability, and offers may change at any time without notice.</li>
                   <li>We do not guarantee that product descriptions or images are always accurate.</li>
                 </ul>
@@ -90,7 +90,7 @@ const Terms = () => {
 
                 <h2 className="mt-50 mb-20">8. Intellectual Property</h2>
                 <p className="mb-30">
-                  All content (logo, text, images) belongs to A and U Wholeseller. Unauthorized use is strictly prohibited.
+                  All content (logo, text, images) belongs to {STORE.name} or its licensors. Unauthorized use is strictly prohibited.
                 </p>
 
                 <h2 className="mt-50 mb-20">9. Third-Party Services</h2>
@@ -111,7 +111,7 @@ const Terms = () => {
 
                 <h2 className="mt-50 mb-20">12. Governing Law</h2>
                 <p className="mb-30">
-                  These Terms are governed by applicable laws, including U.S. consumer protection principles where applicable.
+                  These Terms are governed by applicable laws, including the laws of Pakistan.
                 </p>
 
                 <h2 className="mt-50 mb-20">13. Contact Information</h2>
@@ -119,10 +119,9 @@ const Terms = () => {
                   If you have questions about these Terms & Conditions, please contact us at:
                 </p>
                 <p>
-                  <strong>A and U Wholeseller</strong><br />
-                  Email: <a href="mailto:support@aanduwholesellerllc.com">support@aanduwholesellerllc.com</a><br />
-                  Phone: <a href="tel:+1512355-5056">(+1) 512-355-5056</a><br />
-                  Website: <a href="https://aanduwholesellerllc.com/">https://aanduwholesellerllc.com/</a>
+                  <strong>{STORE.name}</strong><br />
+                  {STORE.addressLine1}, {STORE.addressLine2}<br />
+                  Phone: <a href={STORE.phoneHref}>{STORE.phoneDisplay}</a>
                 </p>
               </div>
             </div>

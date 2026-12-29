@@ -4,21 +4,45 @@ const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://localhost:7212/ap
 const STOREFRONT = '/storefront';
 const TENANT_ID = process.env.REACT_APP_TENANT_ID;
 
-// In-memory cache: deduplicates in-flight requests and caches results for TTL
+// Cache for the catalogue: shares in-flight requests, and keeps results for 5 minutes in
+// memory and in localStorage so reloads and return visits render without waiting.
 const _apiCache = new Map();
-const _API_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+const _API_CACHE_TTL = 5 * 60 * 1000;
+const _storageKey = (key) => `catalogue:${TENANT_ID || 'default'}:${key}`;
+
+const readStoredEntry = (key) => {
+  try {
+    const entry = JSON.parse(localStorage.getItem(_storageKey(key)));
+    return entry && Date.now() - entry.t < _API_CACHE_TTL ? entry : null;
+  } catch {
+    return null;
+  }
+};
 
 const withCache = (key, fetchFn) => {
-  const entry = _apiCache.get(key);
+  const entry = _apiCache.get(key) || readStoredEntry(key);
   if (entry) {
-    // Return cached promise (deduplicates in-flight) or cached data within TTL
     if (entry.promise) return entry.promise;
-    if (Date.now() - entry.t < _API_CACHE_TTL) return Promise.resolve(entry.d);
+    if (Date.now() - entry.t < _API_CACHE_TTL) {
+      _apiCache.set(key, entry);
+      return Promise.resolve(entry.d);
+    }
     _apiCache.delete(key);
   }
   const promise = fetchFn()
     .then(data => {
-      _apiCache.set(key, { d: data, t: Date.now() });
+      // An empty list usually means the request failed, so let the next caller retry.
+      if (!Array.isArray(data) || data.length === 0) {
+        _apiCache.delete(key);
+        return data;
+      }
+      const fresh = { d: data, t: Date.now() };
+      _apiCache.set(key, fresh);
+      try {
+        localStorage.setItem(_storageKey(key), JSON.stringify(fresh));
+      } catch {
+        // Storage full or blocked: the in-memory copy still works.
+      }
       return data;
     })
     .catch(err => {
@@ -132,7 +156,7 @@ export const getCategoryById = async (id) => {
 export const getCategoriesHierarchical = () =>
   withCache('categories:hierarchical', async () => {
   try {
-    const response = await apiCall(`${STOREFRONT}/categories/all`);
+    const response = await catalogueCall('/categories/all');
     let categories = [];
 
     if (response.success && response.data) {
@@ -185,10 +209,21 @@ export const getCategoriesHierarchical = () =>
 // PRODUCTS
 // ──────────────────────────────────────────
 
+// Uses the request index.html already started, once; otherwise asks the API.
+const catalogueCall = async (path) => {
+  const early = window.__early?.[path];
+  if (early) {
+    delete window.__early[path];
+    const data = await early;
+    if (data) return data;
+  }
+  return apiCall(`${STOREFRONT}${path}`);
+};
+
 export const getProducts = () =>
   withCache('products:all', async () => {
     try {
-      const response = await apiCall(`${STOREFRONT}/products/all`);
+      const response = await catalogueCall('/products/all');
       if (response.success && response.data) return response.data;
       return response.data || [];
     } catch (error) {
@@ -387,31 +422,6 @@ export const deleteAddress = async (customerId, addressId) => {
 };
 
 // ──────────────────────────────────────────
-// WISHLIST  (localStorage-only — no backend endpoint)
-// ──────────────────────────────────────────
-
-export const getWishlist = async () => {
-  try {
-    const stored = localStorage.getItem('wishlistItems');
-    return stored ? JSON.parse(stored) : [];
-  } catch {
-    return [];
-  }
-};
-
-export const addToWishlist = async (productId) => {
-  return { productId };
-};
-
-export const removeFromWishlist = async (productId) => {
-  return true;
-};
-
-export const clearWishlist = async () => {
-  return true;
-};
-
-// ──────────────────────────────────────────
 // COMPARE  (localStorage-only — no backend endpoint)
 // ──────────────────────────────────────────
 
@@ -434,15 +444,6 @@ export const removeFromCompareList = async (productId) => {
 
 export const clearCompareList = async () => {
   return true;
-};
-
-// ──────────────────────────────────────────
-// CONTACT
-// ──────────────────────────────────────────
-
-export const submitContactForm = async (contactData) => {
-  console.log('Contact form submitted:', contactData);
-  return { success: true };
 };
 
 // ──────────────────────────────────────────
@@ -475,7 +476,7 @@ export const getCustomerProfile = async () => {
 // WEB CONTENT (Dynamic sections with local cache)
 // ──────────────────────────────────────────
 
-const WEB_CONTENT_CACHE_KEY = 'webContentCache';
+const WEB_CONTENT_CACHE_KEY = `webContentCache:${TENANT_ID || 'default'}`;
 const WEB_CONTENT_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 export const getWebContent = async () => {

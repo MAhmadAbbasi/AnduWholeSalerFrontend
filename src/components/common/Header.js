@@ -1,659 +1,243 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { getCategoriesHierarchical } from '../../utils/api';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useWishlist } from '../../context/WishlistContext';
-import { useCompare } from '../../context/CompareContext';
 import { showConfirm, showSuccess } from '../../utils/swal';
-import { getUnsplashFallback } from '../../utils/imageUtils';
+import { getImageUrl, handleImageError } from '../../utils/imageUtils';
+import STORE, { formatPrice, whatsappLink } from '../../config/store';
+import Logo from './Logo';
 import './Header.css';
 
+const subName = (s) => s.subCategoryName || s.childCategoryName || s.name;
 
 const Header = () => {
   const { cartItems, removeFromCart, getCartTotals } = useCart();
   const { isAuthenticated, logout } = useAuth();
   const { wishlistCount } = useWishlist();
-  const { compareCount } = useCompare();
   const navigate = useNavigate();
-  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
+  const location = useLocation();
   const [categories, setCategories] = useState([]);
-  const [loadingCategories, setLoadingCategories] = useState(true);
-  const [showMoreCategories, setShowMoreCategories] = useState(false);
-  const [hoveredMenuCategory, setHoveredMenuCategory] = useState(null);
-  const [hoveredMenuSubCategory, setHoveredMenuSubCategory] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchCategory, setSearchCategory] = useState('');
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [dropdownSearch, setDropdownSearch] = useState('');
-  const dropdownRef = useRef(null);
-  const categoryRef = useRef(null);
-  const menuHoverTimeoutRef = useRef(null);
-  
+  const [isBrowseOpen, setIsBrowseOpen] = useState(false);
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const browseRef = useRef(null);
+
   const cartTotals = getCartTotals();
 
+  useEffect(() => {
+    getCategoriesHierarchical().then((data) => {
+      setCategories((data || []).filter((c) => c.isActive));
+    });
+  }, []);
+
+  // Keep the box in step with the results page, and close menus after navigating.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    setSearchTerm(location.pathname === '/shop' ? params.get('search') || '' : '');
+    setIsBrowseOpen(false);
+    setIsMobileOpen(false);
+  }, [location]);
+
+  useEffect(() => {
+    if (!isBrowseOpen) return undefined;
+    const onPointer = (e) => {
+      if (!browseRef.current?.contains(e.target)) setIsBrowseOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setIsBrowseOpen(false);
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isBrowseOpen]);
+
   const handleLogout = async () => {
-    const result = await showConfirm(
-      'Logout',
-      'Are you sure you want to logout?',
-      'Yes, Logout',
-      'Cancel'
-    );
-    
+    const result = await showConfirm('Logout', 'Are you sure you want to logout?', 'Yes, Logout', 'Cancel');
     if (result.isConfirmed) {
       logout();
-      showSuccess('Logged Out', 'You have been successfully logged out', 1500).then(() => {
-        navigate('/login');
-      });
+      showSuccess('Logged Out', 'You have been successfully logged out', 1500).then(() => navigate('/login'));
     }
   };
 
-  // Fetch hierarchical categories from API
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        setLoadingCategories(true);
-        const apiCategories = await getCategoriesHierarchical();
-        
-        // Map API categories to UI format with default icons
-        const categoryIcons = [
-          'category-1.svg', 'category-2.svg', 'category-3.svg', 'category-4.svg', 
-          'category-5.svg', 'category-6.svg', 'category-7.svg', 'category-8.svg',
-          'category-9.svg', 'category-10.svg'
-        ];
-        
-        const mappedCategories = apiCategories
-          .filter(cat => cat.isActive) // Only show active categories
-          .map((cat, index) => {
-            // Map subcategories with their nested subCategory1s (support API shapes: sub.subCategory1s or sub.childCategories)
-            const subCategories = (cat.subCategories || [])
-              .filter(sub => sub.isActive)
-              .map(sub => {
-                // Get subCategory1s from the subCategory object itself (already normalized from childCategories in api.js)
-                const nestedSubCategory1s = (sub.subCategory1s || [])
-                  .filter(s => s && s.isActive !== false)
-                  .map(s => ({
-                    id: s.id,
-                    name: s.subCategoryName || s.childCategoryName || s.name,
-                    code: s.categoryCode || s.childCategoryCode || s.code,
-                    imagePath: s.imagePath,
-                    link: `/shop?categoryId=${cat.id}&subCategoryId=${sub.id}&subCategory1Id=${s.id}`
-                  }));
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (searchTerm.trim()) params.set('search', searchTerm.trim());
+    if (searchCategory) params.set('categoryId', searchCategory);
+    const query = params.toString();
+    navigate(`/shop${query ? `?${query}` : ''}`);
+  };
 
-                const subCatWithSub1s = {
-                  id: sub.id,
-                  name: sub.subCategoryName || sub.name,
-                  code: sub.categoryCode || sub.code,
-                  imagePath: sub.imagePath,
-                  link: `/shop?categoryId=${cat.id}&subCategoryId=${sub.id}`,
-                  subCategory1s: nestedSubCategory1s || []
-                };
-                
-                // Debug logging
-                
-                return subCatWithSub1s;
-              });
-            
-            // Map subcategory1s (third level) - directly under category (use normalized subCategory1s from api.js)
-            const subCategory1s = (cat.subCategory1s || [])
-              .filter(sub1 => sub1 && sub1.isActive !== false)
-              .map(sub1 => ({
-                id: sub1.id,
-                name: sub1.subCategoryName || sub1.childCategoryName || sub1.name,
-                code: sub1.categoryCode || sub1.childCategoryCode || sub1.code,
-                imagePath: sub1.imagePath,
-                link: `/shop?categoryId=${cat.id}&subCategory1Id=${sub1.id}`
-              }));
-            
-            return {
-              id: cat.id,
-              name: cat.categoryName,
-              slug: cat.categorySlug,
-              icon: categoryIcons[index % categoryIcons.length],
-              link: `/shop?categoryId=${cat.id}`,
-              subCategories: subCategories,
-              subCategory1s: subCategory1s
-            };
-          });
-        
-        setCategories(mappedCategories);
-      } catch (error) {
-        console.error('Error loading categories:', error);
-        setCategories([]);
-      } finally {
-        setLoadingCategories(false);
-      }
-    };
+  const categoryLinks = (
+    <ul className="dt-cat-list">
+      <li><Link to="/shop"><i className="fi-rs-apps"></i>All products</Link></li>
+      {categories.map((cat) => (
+        <li key={cat.id}>
+          <Link to={`/shop?categoryId=${cat.id}`}>{cat.categoryName}</Link>
+          {(cat.subCategories || []).length > 0 && (
+            <ul>
+              {cat.subCategories.map((sub) => (
+                <li key={sub.id}>
+                  <Link to={`/shop?categoryId=${cat.id}&subCategoryId=${sub.id}`}>{subName(sub)}</Link>
+                  {(sub.subCategory1s || []).length > 0 && (
+                    <ul>
+                      {sub.subCategory1s.map((child) => (
+                        <li key={child.id}>
+                          <Link to={`/shop?categoryId=${cat.id}&subCategoryId=${sub.id}&subCategory1Id=${child.id}`}>{subName(child)}</Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
 
-    fetchCategories();
-  }, []);
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (categoryRef.current && !categoryRef.current.contains(event.target)) {
-        setIsCategoryOpen(false);
-      }
-      // Close search category dropdown
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsDropdownOpen(false);
-        setDropdownSearch('');
-      }
-    };
-
-    if (isCategoryOpen || isDropdownOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [isCategoryOpen, isDropdownOpen]);
-
-  // Cleanup timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (menuHoverTimeoutRef.current) {
-        clearTimeout(menuHoverTimeoutRef.current);
-      }
-    };
-  }, []);
-
-
-
-
+  const searchForm = (
+    <form className="dt-search" role="search" onSubmit={handleSearch}>
+      {categories.length > 0 && (
+        <select aria-label="Search in category" value={searchCategory} onChange={(e) => setSearchCategory(e.target.value)}>
+          <option value="">All</option>
+          {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.categoryName}</option>)}
+        </select>
+      )}
+      <input
+        type="search"
+        aria-label="Search products"
+        placeholder="Search products..."
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+      />
+      <button type="submit" aria-label="Search"><i className="fi-rs-search"></i></button>
+    </form>
+  );
 
   return (
-    <header className="header-area header-style-1 header-height-2">
-      <div className="mobile-promotion">
-        <span>Grand opening, <strong>up to 15%</strong> off all items. Only <strong>3 days</strong> left</span>
-      </div>
-      
-      {/* Header Top */}
-      {/* <div className="header-top header-top-ptb-1 d-none d-lg-block">
+    <header className="dt-header">
+      <div className="dt-topbar">
         <div className="container">
-          <div className="row align-items-center">
-            <div className="col-xl-3 col-lg-4">
-              <div className="header-info">
-                <ul>
-                  <li><Link to="/about">About Us</Link></li>
-                  <li><Link to="/account">My Account</Link></li>
-                  <li><Link to="/shop-wishlist">Wishlist</Link></li>
-                  <li><Link to="/account?tab=orders">Order</Link></li>
-                </ul>
-              </div>
-            </div>
-            <div className="col-xl-6 col-lg-4">
-              <div className="text-center">
-                <div id="news-flash" className="d-inline-block">
-                  <ul>
-                    <li>100% Secure delivery without contacting the courier | Super Value Deals - Save more with coupons</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-            <div className="col-xl-3 col-lg-4">
-              <div className="header-info header-info-right">
-                <ul>
-                  <li>Need help? Call Us: <strong className="text-brand"> + 1800 900</strong></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div> */}
-
-      {/* Header Middle */}
-      <div className="header-middle header-middle-ptb-1 d-none d-lg-block">
-        <div className="container">
-          <div className="header-wrap">
-            <div className="logo logo-width-1">
-              <a href="/">
-                <img src="/assets/imgs/theme/logonew.jpeg" alt="A and U logo" className="brand-logo-header-image" />
-              </a>
-            </div>
-            <div className="header-right">
-              <div className="search-style-2">
-                <form onSubmit={(e) => {
-                  e.preventDefault();
-                  const params = new URLSearchParams();
-                  if (searchTerm) params.append('search', searchTerm);
-                  if (searchCategory) params.append('categoryId', searchCategory);
-                  navigate(`/shop${params.toString() ? '?' + params.toString() : ''}`);
-                }}>
-                  <div className="custom-select-wrapper" ref={dropdownRef}>
-                    <div 
-                      className="select-active"
-                      onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                    >
-                      <span>{categories.find(cat => cat.id === searchCategory)?.name || 'All Categories'}</span>
-                      <i className="fi-rs-angle-down"></i>
-                    </div>
-                    {isDropdownOpen && (
-                      <div className="select-dropdown">
-                        <div className="dropdown-search">
-                          <input
-                            type="text"
-                            placeholder="Search categories..."
-                            value={dropdownSearch}
-                            onChange={(e) => setDropdownSearch(e.target.value)}
-                            onClick={(e) => e.stopPropagation()}
-                          />
-                        </div>
-                        <div className="dropdown-options">
-                          <div 
-                            className={`dropdown-option ${!searchCategory ? 'selected' : ''}`}
-                            onClick={() => {
-                              setSearchCategory('');
-                              setIsDropdownOpen(false);
-                              setDropdownSearch('');
-                            }}
-                          >
-                            All Categories
-                          </div>
-                          {categories
-                            .filter(cat => cat.name.toLowerCase().includes(dropdownSearch.toLowerCase()))
-                            .map(cat => (
-                              <div 
-                                key={cat.id}
-                                className={`dropdown-option ${searchCategory === cat.id ? 'selected' : ''}`}
-                                onClick={() => {
-                                  setSearchCategory(cat.id);
-                                  setIsDropdownOpen(false);
-                                  setDropdownSearch('');
-                                }}
-                              >
-                                {cat.name}
-                              </div>
-                            ))
-                          }
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  <input 
-                    type="text" 
-                    placeholder="Search for items..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                  <button type="submit">
-                    <i className="fi-rs-search"></i>
-                  </button>
-                </form>
-              </div>
-              <div className="header-action-right">
-                <div className="header-action-2">
-                  {/* <div className="search-location">
-                    <form action="#">
-                      <select className="select-active">
-                        <option>Your Location</option>
-                        <option>Alabama</option>
-                        <option>Alaska</option>
-                        <option>Arizona</option>
-                        <option>Delaware</option>
-                        <option>Florida</option>
-                        <option>Georgia</option>
-                        <option>Hawaii</option>
-                        <option>Indiana</option>
-                        <option>Maryland</option>
-                        <option>Nevada</option>
-                        <option>New Jersey</option>
-                        <option>New Mexico</option>
-                        <option>New York</option>
-                      </select>
-                    </form>
-                  </div> */}
-                  <div className="header-action-icon-2">
-                    <Link to="/shop-wishlist">
-                        <img className="svgInject" alt="A and U" src="/assets/imgs/theme/icons/icon-heart.svg" />
-                        {wishlistCount > 0 && (
-                          <span className="pro-count blue">{wishlistCount}</span>
-                        )}
-                    </Link>
-                    <Link to="/shop-wishlist"><span className="lable">Wishlist</span></Link>
-                  </div>
-                  <div className="header-action-icon-2">
-                    <Link className="mini-cart-icon" to="/shop-cart">
-                        <img alt="A and U" src="/assets/imgs/theme/icons/icon-cart.svg" />
-                        {cartTotals.itemCount > 0 && (
-                          <span className="pro-count blue">{cartTotals.itemCount}</span>
-                        )}
-                    </Link>
-                    <Link to="/shop-cart"><span className="lable">Cart</span></Link>
-                    <div className="cart-dropdown-wrap cart-dropdown-hm2">
-                        {cartItems.length === 0 ? (
-                          <div className="p-20 text-center">
-                            <p className="text-muted">Your cart is empty</p>
-                            <Link to="/shop" className="btn mt-10">Start Shopping</Link>
-                          </div>
-                        ) : (
-                          <>
-                            <ul>
-                              {cartItems.slice(0, 3).map((item) => (
-                                <li key={item.id}>
-                                  <div className="shopping-cart-img">
-                                    <Link to={`/shop-product-right?id=${item.id}`}>
-                                      <img 
-                                        alt={item.productName} 
-                                        src={item.image}
-                                        onError={(e) => {
-                                          e.target.src = getUnsplashFallback(0);
-                                        }}
-                                      />
-                                    </Link>
-                                  </div>
-                                  <div className="shopping-cart-title">
-                                    <h4>
-                                      <Link to={`/shop-product-right?id=${item.id}`}>
-                                        {item.productName}
-                                      </Link>
-                                    </h4>
-                                    <h4>
-                                      <span>{item.quantity} × </span>{Math.round(Number(item.price) || 0)}
-                                    </h4>
-                                  </div>
-                                  <div className="shopping-cart-delete">
-                                    <button 
-                                      type="button" 
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        removeFromCart(item.id);
-                                      }} 
-                                      aria-label="Remove item"
-                                      style={{
-                                        background: 'none',
-                                        border: 'none',
-                                        padding: '5px',
-                                        cursor: 'pointer',
-                                        color: '#666',
-                                        fontSize: '16px',
-                                        lineHeight: '1',
-                                        transition: 'all 0.3s',
-                                        borderRadius: '4px',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        width: '24px',
-                                        height: '24px'
-                                      }}
-                                      onMouseEnter={(e) => {
-                                        e.target.style.backgroundColor = '#f5f5f5';
-                                        e.target.style.color = '#e74c3c';
-                                      }}
-                                      onMouseLeave={(e) => {
-                                        e.target.style.backgroundColor = 'transparent';
-                                        e.target.style.color = '#666';
-                                      }}
-                                    >
-                                      <i className="fi-rs-cross-small"></i>
-                                    </button>
-                                  </div>
-                                </li>
-                              ))}
-                            </ul>
-                            {cartItems.length > 3 && (
-                              <div className="text-center p-10">
-                                <p className="text-muted">And {cartItems.length - 3} more item(s)</p>
-                              </div>
-                            )}
-                            <div className="shopping-cart-footer">
-                              <div className="shopping-cart-total">
-                                <h4>Total <span>{Math.round(Number(cartTotals.total) || 0)}</span></h4>
-                              </div>
-                              <div className="shopping-cart-button">
-                                <Link to="/shop-cart" className="outline">View cart</Link>
-                                <Link to="/shop-checkout">Checkout</Link>
-                              </div>
-                            </div>
-                          </>
-                        )}
-                    </div>
-                  </div>
-                  <div className="header-action-icon-2">
-                    <Link to="/account">
-                        <img className="svgInject" alt="A and U" src="/assets/imgs/theme/icons/icon-user.svg" />
-                    </Link>
-                    <Link to="/account"><span className="lable ml-0">Account</span></Link>
-                    <div className="cart-dropdown-wrap cart-dropdown-hm2 account-dropdown">
-                        <ul>
-                            <li><Link to="/account"><i className="fi fi-rs-user mr-10"></i>My Account</Link></li>
-                            <li><Link to="/account?tab=orders"><i className="fi fi-rs-location-alt mr-10"></i>Order</Link></li>
-                            <li><Link to="/account"><i className="fi fi-rs-label mr-10"></i>My Voucher</Link></li>
-                            <li><Link to="/shop-wishlist"><i className="fi fi-rs-heart mr-10"></i>My Wishlist</Link></li>
-                            <li><Link to="/account?tab=account-detail"><i className="fi fi-rs-settings-sliders mr-10"></i>Setting</Link></li>
-                            {isAuthenticated ? (
-                              <li>
-                                <button
-                                  className="border-0 bg-transparent p-0 text-start w-100 text-decoration-none"
-                                  onClick={handleLogout}
-                                  style={{ color: 'inherit' }}
-                                >
-                                  <i className="fi fi-rs-sign-out mr-10"></i>Sign out
-                                </button>
-                              </li>
-                            ) : (
-                              <li><Link to="/login"><i className="fi fi-rs-sign-out mr-10"></i>Sign in</Link></li>
-                            )}
-                        </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <a href={STORE.mapUrl} target="_blank" rel="noopener noreferrer">
+            <i className="fi-rs-marker"></i>{STORE.addressLine1}, District Bahawalpur
+          </a>
+          <div>
+            <a href={whatsappLink()} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a href={STORE.phoneHref}><i className="fi-rs-headset"></i>{STORE.phoneDisplay}</a>
           </div>
         </div>
       </div>
 
-      {/* Header Bottom */}
-      <div className="header-bottom header-bottom-bg-color sticky-bar">
+      <div className="dt-mainbar">
         <div className="container">
-          <div className="header-wrap header-space-between position-relative">
-            <div className="logo logo-width-1 d-block d-lg-none">
-              <a href="/">
-                <img src="/assets/imgs/theme/logonew.jpeg" alt="A and U logo" className="brand-logo-header-image" />
-              </a>
-            </div>
-            <div className="header-nav d-none d-lg-flex">
-              <div className="main-categori-wrap d-none d-lg-block" ref={categoryRef}>
-                {/* eslint-disable-next-line jsx-a11y/anchor-is-valid */}
-                <button 
-                  type="button"
-                  className={`categories-button-active ${isCategoryOpen ? 'open' : ''}`}
-                  onClick={() => setIsCategoryOpen(!isCategoryOpen)}
-                >
-                  <span className="fi-rs-apps"></span> <span className="et">Browse</span> All Categories
-                  <i className="fi-rs-angle-down"></i>
-                </button>
-                <div className={`categories-dropdown-wrap categories-dropdown-active-large font-heading ${isCategoryOpen ? 'open' : ''}`}>
-                  {loadingCategories ? (
-                    <div className="category-loading">
-                      <div className="loading-spinner"></div>
-                      <span>Loading categories...</span>
-                    </div>
-                  ) : categories.length > 0 ? (
-                    <>
-                      <div className="d-flex categori-dropdown-inner">
-                        <ul>
-                          {categories.slice(0, 10).filter((_, index) => index % 2 === 0).map((cat, index) => (
-                            <li key={cat.id || index * 2}>
-                              <Link to={cat.link || `/shop?category=${cat.id}`}>
-                                <img src={`/assets/imgs/theme/icons/${cat.icon || `category-${index * 2 + 1}.svg`}`} alt={cat.name} />
-                                {cat.name}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                        <ul className="end">
-                          {categories.slice(0, 10).filter((_, index) => index % 2 === 1).map((cat, index) => (
-                            <li key={cat.id || index * 2 + 1}>
-                              <Link to={cat.link || `/shop?category=${cat.id}`}>
-                                <img src={`/assets/imgs/theme/icons/${cat.icon || `category-${index * 2 + 2}.svg`}`} alt={cat.name} />
-                                {cat.name}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      {categories.length > 10 && (
-                        <>
-                          <div className={`more_slide_open ${showMoreCategories ? '' : 'd-none'}`}>
-                            <div className="d-flex categori-dropdown-inner">
-                              <ul>
-                                {categories.slice(10).filter((_, index) => index % 2 === 0).map((cat, index) => (
-                                  <li key={cat.id || 10 + index * 2}>
-                                    <Link to={cat.link || `/shop?category=${cat.id}`}>
-                                      <img src={`/assets/imgs/theme/icons/${cat.icon || `icon-${index * 2 + 1}.svg`}`} alt={cat.name} />
-                                      {cat.name}
-                                    </Link>
-                                  </li>
-                                ))}
-                              </ul>
-                              <ul className="end">
-                                {categories.slice(10).filter((_, index) => index % 2 === 1).map((cat, index) => (
-                                  <li key={cat.id || 10 + index * 2 + 1}>
-                                    <Link to={cat.link || `/shop?category=${cat.id}`}>
-                                      <img src={`/assets/imgs/theme/icons/${cat.icon || `icon-${index * 2 + 2}.svg`}`} alt={cat.name} />
-                                      {cat.name}
-                                    </Link>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          </div>
-                          <div 
-                            className="more_categories"
-                            onClick={() => setShowMoreCategories(!showMoreCategories)}
-                            style={{ cursor: 'pointer' }}
-                          >
-                            <span className="icon"></span>
-                            <span className="heading-sm-1">
-                              {showMoreCategories ? 'Show less...' : 'Show more...'}
-                            </span>
-                          </div>
-                        </>
-                      )}
-                    </>
-                  ) : (
-                    <div className="category-empty">
-                      <i className="fi-rs-inbox"></i>
-                      <span>No categories available</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="main-menu main-menu-padding-1 main-menu-lh-2 d-none d-lg-block font-heading">
-                <nav>
-                  <ul>
-                    {categories.slice(0, 3).map((category, index) => {
-                      const hasSubCategories = category.subCategories && category.subCategories.length > 0;
-                      const hasSubCategory1s = category.subCategory1s && category.subCategory1s.length > 0;
-                      const hasDropdown = hasSubCategories || hasSubCategory1s;
-                      
-                      return (
-                        <li 
-                          key={category.id} 
-                          className={hasDropdown ? 'menu-item-has-children' : ''}
-                          onMouseEnter={() => {
-                            if (menuHoverTimeoutRef.current) {
-                              clearTimeout(menuHoverTimeoutRef.current);
-                              menuHoverTimeoutRef.current = null;
-                            }
-                            if (hasDropdown) {
-                              setHoveredMenuCategory(category.id);
-                              // Auto-select first subcategory if available
-                              if (hasSubCategories) {
-                                setHoveredMenuSubCategory(category.subCategories[0].id);
-                              }
-                            }
-                          }}
-                          onMouseLeave={() => {
-                            menuHoverTimeoutRef.current = setTimeout(() => {
-                              setHoveredMenuCategory(null);
-                              setHoveredMenuSubCategory(null);
-                            }, 200);
-                          }}
-                        >
-                          <Link to={category.link}>{category.name} {hasDropdown && <i className="fi-rs-angle-down"></i>}</Link>
-                          
-                          {hasDropdown && hoveredMenuCategory === category.id && (
-                            <ul className="sub-menu">
-                              {hasSubCategories ? (
-                                // Show subcategories with their child categories
-                                category.subCategories.map((subCat) => {
-                                  const hasSubCategory1s = subCat.subCategory1s && subCat.subCategory1s.length > 0;
-                                  
-                                  return (
-                                    <li 
-                                      key={subCat.id}
-                                      className={hasSubCategory1s ? 'menu-item-has-children' : ''}
-                                      onMouseEnter={() => {
-                                        if (menuHoverTimeoutRef.current) {
-                                          clearTimeout(menuHoverTimeoutRef.current);
-                                        }
-                                        if (hasSubCategory1s) {
-                                          setHoveredMenuSubCategory(subCat.id);
-                                        }
-                                      }}
-                                    >
-                                      <Link to={subCat.link}>
-                                         {subCat.name}
-                                        {hasSubCategory1s && <i className="fi-rs-angle-right"></i>}
-                                      </Link>
-                                      
-                                      {hasSubCategory1s && hoveredMenuSubCategory === subCat.id && (
-                                        <ul className="level-menu level-menu-modify">
-                                          {subCat.subCategory1s.map((sub1) => (
-                                            <li key={sub1.id}>
-                                              <Link to={sub1.link}>{sub1.name}</Link>
-                                            </li>
-                                          ))}
-                                        </ul>
-                                      )}
-                                    </li>
-                                  );
-                                })
-                              ) : (
-                                // Show direct subCategory1s if no subcategories
-                                category.subCategory1s.map((sub1) => (
-                                  <li key={sub1.id}>
-                                    <Link to={sub1.link}>
-                             
-                                      {sub1.name}
-                                    </Link>
-                                  </li>
-                                ))
-                              )}
-                            </ul>
-                          )}
-                        </li>
-                      );
-                    })}
-                    <li><Link to="/about">About</Link></li>
-                    <li><Link to="/contact">Contact Us</Link></li>
-                  </ul>
-                </nav>
+          <button
+            type="button"
+            className="dt-burger"
+            aria-label="Menu"
+            aria-expanded={isMobileOpen}
+            onClick={() => setIsMobileOpen(!isMobileOpen)}
+          >
+            <i className={isMobileOpen ? 'fi-rs-cross' : 'fi-rs-menu-burger'}></i>
+          </button>
+          <Link to="/" className="dt-logo-link" aria-label={`${STORE.name} home`}><Logo /></Link>
+          {searchForm}
+          <div className="dt-actions">
+            <Link to="/shop-wishlist" className="dt-action dt-hide-sm">
+              <i className="fi-rs-heart"></i><span>Wishlist</span>
+              {wishlistCount > 0 && <b>{wishlistCount}</b>}
+            </Link>
+            <div className="dt-action-wrap dt-hide-sm">
+              <Link to="/account" className="dt-action"><i className="fi-rs-user"></i><span>Account</span></Link>
+              <div className="dt-pop dt-pop-account">
+                <Link to="/account">My account</Link>
+                <Link to="/account?tab=orders">Orders</Link>
+                <Link to="/shop-compare">Compare list</Link>
+                {isAuthenticated
+                  ? <button type="button" onClick={handleLogout}>Sign out</button>
+                  : <Link to="/login">Sign in</Link>}
               </div>
             </div>
-            <div className="hotline d-none d-lg-flex">
-              <img src="/assets/imgs/theme/icons/icon-headphone.svg" alt="hotline" />
-              <p>+1 (512) 355-5036<span>24/7 Support Center</span></p>
-            </div>
-            <div className="header-action-icon-2 d-block d-lg-none">
-              <Link className="mini-cart-icon" to="/shop-cart">
-                <img alt="A and U" src="/assets/imgs/theme/icons/icon-cart.svg" />
-                {cartTotals.itemCount > 0 && (
-                  <span className="pro-count white">{cartTotals.itemCount}</span>
-                )}
+            <div className="dt-action-wrap">
+              <Link to="/shop-cart" className="dt-action">
+                <i className="fi-rs-shopping-cart"></i><span>Cart</span>
+                {cartTotals.itemCount > 0 && <b>{cartTotals.itemCount}</b>}
               </Link>
+              <div className="dt-pop dt-pop-cart">
+                {cartItems.length === 0 ? (
+                  <p>Your cart is empty.</p>
+                ) : (
+                  <>
+                    <ul>
+                      {cartItems.slice(0, 3).map((item) => (
+                        <li key={item.id}>
+                          <img src={getImageUrl(item.image)} alt="" width="52" height="52" loading="lazy" onError={handleImageError} />
+                          <div>
+                            <Link to={`/shop-product-right?id=${item.id}`}>{item.productName}</Link>
+                            <span>{item.quantity} × {formatPrice(item.price)}</span>
+                          </div>
+                          <button type="button" aria-label={`Remove ${item.productName}`} onClick={() => removeFromCart(item.id)}>
+                            <i className="fi-rs-cross-small"></i>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    {cartItems.length > 3 && <p>and {cartItems.length - 3} more</p>}
+                    <div className="dt-pop-total"><span>Total</span><strong>{formatPrice(cartTotals.total)}</strong></div>
+                    <div className="dt-pop-buttons">
+                      <Link to="/shop-cart" className="dt-btn dt-btn-line">View cart</Link>
+                      <Link to="/shop-checkout" className="dt-btn">Checkout</Link>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </div>
+
+      <nav className="dt-nav" aria-label="Main">
+        <div className="container">
+          <div className="dt-browse" ref={browseRef}>
+            <button type="button" aria-expanded={isBrowseOpen} onClick={() => setIsBrowseOpen(!isBrowseOpen)}>
+              <i className="fi-rs-apps"></i>All categories<i className="fi-rs-angle-small-down"></i>
+            </button>
+            {isBrowseOpen && <div className="dt-browse-panel">{categoryLinks}</div>}
+          </div>
+          <div className="dt-nav-links">
+            <Link to="/shop">All products</Link>
+            {categories.slice(0, 5).map((c) => <Link key={c.id} to={`/shop?categoryId=${c.id}`}>{c.categoryName}</Link>)}
+          </div>
+          <div className="dt-nav-links dt-nav-info">
+            <NavLink to="/about">About</NavLink>
+            <NavLink to="/contact">Contact</NavLink>
+          </div>
+        </div>
+      </nav>
+
+      {isMobileOpen && (
+        <div className="dt-mobile-panel">
+          <div className="container">
+            {categoryLinks}
+            <ul className="dt-cat-list">
+              <li><Link to="/account">My account</Link></li>
+              <li><Link to="/shop-wishlist">Wishlist</Link></li>
+              <li><Link to="/about">About</Link></li>
+              <li><Link to="/contact">Contact</Link></li>
+              {isAuthenticated && <li><button type="button" onClick={handleLogout}>Sign out</button></li>}
+            </ul>
+          </div>
+        </div>
+      )}
     </header>
   );
 };
 
 export default Header;
-

@@ -2,14 +2,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { showConfirm, showSuccess } from '../../utils/swal';
-import { getUnsplashFallback, getImageUrl } from '../../utils/imageUtils';
+import { handleImageError, getImageUrl } from '../../utils/imageUtils';
 import './ShopCart.css';
+import { formatPrice } from '../../config/store';
 
 const ShopCart = () => {
   const { cartItems, removeFromCart, updateQuantity, clearCart, getCartTotals } = useCart();
   const [selectedItems, setSelectedItems] = useState([]);
   const totals = getCartTotals();
-  const [selectedCountry, setSelectedCountry] = useState('United Kingdom');
+  const [selectedCountry, setSelectedCountry] = useState('Pakistan');
   const [isCountryDropdownOpen, setIsCountryDropdownOpen] = useState(false);
   const [countrySearch, setCountrySearch] = useState('');
   const countryDropdownRef = useRef(null);
@@ -38,13 +39,6 @@ const ShopCart = () => {
   }, [isCountryDropdownOpen]);
 
   const countries = [
-    'United Kingdom',
-    'USA (US)',
-    'Canada',
-    'Australia',
-    'Germany',
-    'France',
-    'India',
     'Pakistan'
   ];
 
@@ -134,7 +128,7 @@ const ShopCart = () => {
               </div>
             ) : (
               <>
-                <div className="table-responsive shopping-summery">
+                <div className="table-responsive shopping-summery dt-cart-table">
                   <table className="table table-wishlist">
                     <thead>
                       <tr className="main-heading">
@@ -179,9 +173,7 @@ const ShopCart = () => {
                             <img 
                               src={getImageUrl(item.image) || item.image} 
                               alt={item.productName}
-                              onError={(e) => {
-                                e.target.src = getUnsplashFallback(0);
-                              }}
+                              onError={handleImageError}
                             />
                           </td>
                           <td className="product-des product-name">
@@ -190,15 +182,9 @@ const ShopCart = () => {
                                 {item.productName}
                               </Link>
                             </h6>
-                            <div className="product-rate-cover">
-                              <div className="product-rate d-inline-block">
-                                <div className="product-rating" style={{ width: '90%' }}></div>
-                              </div>
-                              <span className="font-small ml-5 text-muted"> (4.0)</span>
-                            </div>
                           </td>
                           <td className="price" data-title="Price">
-                            <h4 className="text-body">{Math.round(Number(item.price) || 0)}</h4>
+                            <h4 className="text-body">{formatPrice(Number(item.price) || 0)}</h4>
                           </td>
                           <td className="text-center detail-info" data-title="Stock">
                             <div className="detail-extralink mr-15">
@@ -238,7 +224,7 @@ const ShopCart = () => {
                             </div>
                           </td>
                           <td className="price" data-title="Price">
-                            <h4 className="text-brand">{Math.round((Number(item.price) || 0) * (Number(item.quantity) || 0))}</h4>
+                            <h4 className="text-brand">{formatPrice((Number(item.price) || 0) * (Number(item.quantity) || 0))}</h4>
                           </td>
                           <td className="action text-center" data-title="Remove">
                             <button 
@@ -295,10 +281,6 @@ const ShopCart = () => {
                   <div className="col-lg-7">
                     <div className="calculate-shiping p-40 border-radius-15 border">
                       <h4 className="mb-10">Calculate Shipping</h4>
-                      <p className="mb-30">
-                        <span className="font-lg text-muted">Flat rate:</span>
-                        <strong className="text-brand">5%</strong>
-                      </p>
                       <form className="field_form shipping_calculator">
                         <div className="form-row">
                           <div className="form-group col-lg-12">
@@ -355,33 +337,6 @@ const ShopCart = () => {
                       </form>
                     </div>
                   </div>
-                  <div className="col-lg-5">
-                    <div className="p-40">
-                      <h4 className="mb-10">Apply Coupon</h4>
-                      <p className="mb-30">
-                        <span className="font-lg text-muted">Using A Promo Code?</span>
-                      </p>
-                      <form action="#">
-                        <div className="d-flex justify-content-between">
-                          <input 
-                            className="font-medium mr-15 coupon" 
-                            name="Coupon" 
-                            placeholder="Enter Your Coupon"
-                          />
-                          <button 
-                            className="btn" 
-                            type="submit"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              showSuccess('Coupon Applied', 'Your coupon has been applied successfully');
-                            }}
-                          >
-                            <i className="fi-rs-label mr-10"></i>Apply
-                          </button>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
                 </div>
               </>
             )}
@@ -397,7 +352,7 @@ const ShopCart = () => {
                         <h6 className="text-muted">Subtotal</h6>
                       </td>
                       <td className="cart_total_amount">
-                        <h4 className="text-brand text-end">{Math.round(Number(totals.subtotal) || 0)}</h4>
+                        <h4 className="text-brand text-end">{formatPrice(Number(totals.subtotal) || 0)}</h4>
                       </td>
                     </tr>
                     <tr>
@@ -418,7 +373,7 @@ const ShopCart = () => {
                         <h6 className="text-muted">Estimate for</h6>
                       </td>
                       <td className="cart_total_amount">
-                        <h5 className="text-heading text-end">United Kingdom</h5>
+                        <h5 className="text-heading text-end">{selectedCountry}</h5>
                       </td>
                     </tr>
                     <tr>
@@ -431,7 +386,7 @@ const ShopCart = () => {
                         <h6 className="text-muted">Total</h6>
                       </td>
                       <td className="cart_total_amount">
-                        <h4 className="text-brand text-end">{Math.round(Number(totals.total) || 0)}</h4>
+                        <h4 className="text-brand text-end">{formatPrice(Number(totals.total) || 0)}</h4>
                       </td>
                     </tr>
                   </tbody>

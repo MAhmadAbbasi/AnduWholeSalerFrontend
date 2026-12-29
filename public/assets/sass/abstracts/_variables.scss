@@ -1,8 +1,8 @@
 //1.FONT
-@import url(https://fonts.bunny.net/css?family=lato:400,700,900|quicksand:400,500,600,700);
 
-$font-heading: 'Quicksand', sans-serif;
-$font-text: 'Lato', sans-serif;
+
+$font-heading: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+$font-text: Barlow, Arial, sans-serif;
 
 $font-xxs: 12px;
 $font-xs: 13px;
@@ -13,23 +13,23 @@ $font-xl: 19px;
 $font-xxl: 58px;
 
 //2.COLOR
-$color-brand: #3BB77E;
-$color-brand-dark: #29A56C;
-$color-brand-2: #FDC040;
+$color-brand: #8f6a1b;
+$color-brand-dark: #6f5113;
+$color-brand-2: #c8992e;
 $color-primary: #5a97fa;
 $color-secondary: #3e5379;
 $color-warning: #ff9900;
 $color-danger: #FD6E6E;
 $color-success: #81B13D;
 $color-info: #2cc1d8;
-$color-text: #7E7E7E;
-$color-heading: #253D4E;
+$color-text: #666666;
+$color-heading: #111111;
 $color-grey-1: $color-heading;
 $color-grey-2: #242424;
 $color-grey-4: #adadad;
 $color-grey-9: #f4f5f9;
-$color-muted: #B6B6B6;
-$color-body: #7E7E7E;
+$color-muted: #b6b6b6;
+$color-body: #666666;
 
 $color-1: #fddde4;
 $color-2: #cdebbc;
@@ -61,10 +61,10 @@ $box-shadown-3-hover: 20px 20px 54px rgba(0, 0, 0, 0.05);
 
 //4. Border
 $border-color: #ececec;
-$border-color-2: #BCE3C9;
+$border-color-2: #e2cd9b;
 
 //5. Background
 $background-1: #F2F3F4;
 $background-2: #F4F6FA;
-$background-3: #DEF9EC;
+$background-3: #f8f0dd;
 

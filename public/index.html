@@ -1,71 +1,58 @@
 <!DOCTYPE html>
-<html class="no-js" lang="en">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="x-ua-compatible" content="ie=edge" />
-    <meta name="description" content="A and U Wholesaler offers e-commerce and wholesale supply solutions with competitive pricing for retailers, resellers, and online sellers ready to grow." />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta property="og:title" content="A and U wholeseller - E-commerce & Wholesale Supply Solutions" />
-    <meta property="og:type" content="" />
-    <meta property="og:url" content="" />
-    <meta property="og:image" content="" />
-    <meta property="og:description" content="A and U Wholesaler offers e-commerce and wholesale supply solutions with competitive pricing for retailers, resellers, and online sellers ready to grow." />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="A and U wholeseller - E-commerce & Wholesale Supply Solutions" />
-    <meta name="twitter:description" content="A and U Wholesaler offers e-commerce and wholesale supply solutions with competitive pricing for retailers, resellers, and online sellers ready to grow." />
-    <meta name="theme-color" content="#000000" />
-    
-    <!-- Favicon -->
-    <link rel="shortcut icon" type="image/x-icon" href="%PUBLIC_URL%/assets/imgs/theme/favicon.jpeg" />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
+    <title>Daud Tech | Laptops, mobiles, gaming and tools in Bahawalpur</title>
+    <meta name="description" content="Daud Tech sells laptops, mobiles, gaming devices, tools and accessories in Khairpur Tamewali, District Bahawalpur. Order online or call +92 302 4929945." />
+    <meta property="og:title" content="Daud Tech" />
+    <meta property="og:type" content="website" />
+    <meta property="og:description" content="Laptops, mobiles, gaming devices, tools and accessories in Khairpur Tamewali, District Bahawalpur." />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/png" href="%PUBLIC_URL%/assets/brand/icon-64.png" />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/assets/brand/icon-192.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-    
-    <!-- Template CSS - Load vendors first -->
-    <link rel="stylesheet" href="%PUBLIC_URL%/assets/css/vendors/normalize.css" />
-    <link rel="stylesheet" href="%PUBLIC_URL%/assets/css/vendors/bootstrap.min.css" />
-    <link rel="stylesheet" href="%PUBLIC_URL%/assets/css/vendors/uicons-regular-straight.css" />
-    
-    <!-- Plugin CSS -->
-    <link rel="stylesheet" href="%PUBLIC_URL%/assets/css/plugins/animate.min.css" />
-    <link rel="stylesheet" href="%PUBLIC_URL%/assets/css/plugins/magnific-popup.css" />
-    <link rel="stylesheet" href="%PUBLIC_URL%/assets/css/plugins/select2.min.css" />
-    <link rel="stylesheet" href="%PUBLIC_URL%/assets/css/plugins/slick.css" />
-    <link rel="stylesheet" href="%PUBLIC_URL%/assets/css/plugins/perfect-scrollbar.css" />
-    
-    <!-- Main CSS - Load last to override other styles -->
-    <link rel="stylesheet" href="%PUBLIC_URL%/assets/css/main.css?v=6.1" />
-    
-    <title>A and U wholeseller - E-commerce & Wholesale Supply Solutions</title>
+    <link rel="preconnect" href="%REACT_APP_API_URL%" crossorigin />
+    <link rel="preconnect" href="%REACT_APP_API_URL%" />
+    <script>
+      // Ask for the catalogue now instead of after the app code has downloaded.
+      // src/utils/api.js picks these up. Skipped when a saved copy is still fresh.
+      (function () {
+        window.__early = {};
+        try {
+          if (localStorage.getItem('authToken')) return;
+          var tenant = '%REACT_APP_TENANT_ID%';
+          var get = function (key, path) {
+            var saved = JSON.parse(localStorage.getItem('catalogue:' + (tenant || 'default') + ':' + key));
+            if (saved && Date.now() - saved.t < 300000) return;
+            window.__early[path] = fetch('%REACT_APP_API_URL%/storefront' + path, {
+              headers: { 'Content-Type': 'application/json', 'X-Tenant-Id': tenant },
+            }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+          };
+          get('products:all', '/products/all');
+          get('categories:hierarchical', '/categories/all');
+        } catch (e) { /* the app will fetch as usual */ }
+      })();
+    </script>
+    <link rel="preload" as="font" type="font/woff2" href="%PUBLIC_URL%/assets/fonts/barlow/barlow-semi-condensed-latin-700-normal.woff2" crossorigin />
+    <script>
+      // Fetch the first hero photo before the app code arrives, on the home page only.
+      if (location.pathname === '/') {
+        var hero = document.createElement('link');
+        hero.rel = 'preload';
+        hero.as = 'image';
+        hero.fetchPriority = 'high';
+        hero.href = '/assets/brand/hero-laptops' + (matchMedia('(max-width: 767px)').matches ? '-sm' : '') + '.webp';
+        document.head.appendChild(hero);
+      }
+    </script>
+    <link rel="stylesheet" href="%PUBLIC_URL%/assets/css/site.min.css?v=7.0" />
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
-    
-    <!-- Lightweight Preloader - Removed quickly by ProgressiveLoader -->
-    <div id="preloader-active" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;">
-      <div class="preloader-inner">
-        <div class="text-center">
-          <img src="%PUBLIC_URL%/assets/imgs/theme/loading.gif" alt="Loading" style="max-width:80px;" />
-        </div>
-      </div>
+    <div id="root">
+      <!-- Painted instantly, replaced as soon as the app starts -->
+      <div style="height:231px;background:#fff"></div>
     </div>
-    
-    <!-- Inline script for instant preloader removal on fast connections -->
-    <script>
-      // Remove preloader when DOM is ready (before React loads)
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function() {
-          setTimeout(function() {
-            var preloader = document.getElementById('preloader-active');
-            if (preloader && document.getElementById('root').children.length > 0) {
-              preloader.style.transition = 'opacity 0.3s';
-              preloader.style.opacity = '0';
-              setTimeout(function() { preloader.style.display = 'none'; }, 300);
-            }
-          }, 100);
-        });
-      }
-    </script>
   </body>
 </html>
-

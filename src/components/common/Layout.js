@@ -1,11 +1,17 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import Header from './Header';
 import Footer from './Footer';
 import QuickViewModal from './QuickViewModal';
-import OnloadModal from './OnloadModal';
 import ProgressiveLoader from './ProgressiveLoader';
 
 const Layout = ({ children }) => {
+  const { pathname, search } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname, search]);
+
   return (
     <>
       <ProgressiveLoader />
@@ -13,10 +19,8 @@ const Layout = ({ children }) => {
       <main>{children}</main>
       <Footer />
       <QuickViewModal />
-      <OnloadModal />
     </>
   );
 };
 
 export default Layout;
-

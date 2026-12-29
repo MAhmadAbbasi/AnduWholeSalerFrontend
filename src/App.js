@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
 import { WishlistProvider } from './context/WishlistContext';
@@ -20,7 +20,7 @@ const LoadingFallback = () => (
   }}>
     <div style={{
       fontSize: '16px',
-      color: '#3BB77E',
+      color: '#8f6a1b',
       fontWeight: '500'
     }}>
       Loading...
@@ -37,7 +37,6 @@ const Home6 = lazy(() => import('./pages/home/Home6'));
 
 // Lazy load Shop Pages
 const Shop = lazy(() => import('./pages/shop/Shop'));
-const ShopGridLeft = lazy(() => import('./pages/shop/ShopGridLeft'));
 const ShopListRight = lazy(() => import('./pages/shop/ShopListRight'));
 const ShopListLeft = lazy(() => import('./pages/shop/ShopListLeft'));
 const ShopFullwidth = lazy(() => import('./pages/shop/ShopFullwidth'));
@@ -114,7 +113,7 @@ function App() {
 
                 {/* Shop Routes */}
                 <Route path="/shop" element={<Shop />} />
-                <Route path="/shop-grid-left" element={<ShopGridLeft />} />
+                <Route path="/shop-grid-left" element={<Navigate to="/shop" replace />} />
                 <Route path="/shop-list-right" element={<ShopListRight />} />
                 <Route path="/shop-list-left" element={<ShopListLeft />} />
                 <Route path="/shop-fullwidth" element={<ShopFullwidth />} />

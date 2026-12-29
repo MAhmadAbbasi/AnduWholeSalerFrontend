@@ -12,6 +12,9 @@
     "sweetalert2": "^11.26.17"
   },
   "scripts": {
+    "build:css": "node build-css.js",
+    "prestart": "npm run build:css",
+    "prebuild": "npm run build:css -- --purge",
     "start": "react-scripts start",
     "build": "react-scripts build",
     "build:analyze": "npm run build && npx source-map-explorer 'build/static/js/*.js'",
@@ -37,6 +40,7 @@
     ]
   },
   "devDependencies": {
-    "clean-css-cli": "^5.6.3"
+    "clean-css-cli": "^5.6.3",
+    "purgecss": "^6.0.0"
   }
 }

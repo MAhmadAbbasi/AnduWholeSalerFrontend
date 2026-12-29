@@ -1,1123 +1,224 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getProducts, getCategoriesHierarchical } from '../../utils/api';
-import { useCart } from '../../context/CartContext';
-import { useWishlist } from '../../context/WishlistContext';
-import { useCompare } from '../../context/CompareContext';
-import { useQuickView } from '../../context/QuickViewContext';
 import { useWebContent } from '../../context/WebContentContext';
-import { getImageUrl, getUnsplashFallback, getUnsplashHeroFallback } from '../../utils/imageUtils';
-import NoProductsFound from '../../components/common/NoProductsFound';
-import SlickCarousel from '../../components/common/SlickCarousel';
+import { getImageUrl, handleImageError, PLACEHOLDER_IMAGE } from '../../utils/imageUtils';
+import { toCardProduct } from '../../utils/product';
+import STORE, { whatsappLink } from '../../config/store';
+import ProductCard from '../../components/ui/ProductCard';
+import './Home.css';
 
-const Home = () => {
-  const { addToCart } = useCart();
-  const { addToWishlist, isInWishlist } = useWishlist();
-  const { addToCompare, isInCompare } = useCompare();
-  const { showQuickView } = useQuickView();
-  const { header, banner, slider, footer } = useWebContent();
-  const heroSliderRef = useRef(null);
-  const initializedRefs = useRef({
-    heroSlider: false,
-    carausel4Columns: false
-  });
-  const dailyTabFirstRender = useRef(true);
-  const loadingOverlayRef = useRef(null);
-  const tabContentRef = useRef(null);
+const PRODUCTS_SHOWN = 10;
+const CATEGORIES_SHOWN = 10;
+const SLIDE_MS = 5000;
 
-  const [products, setProducts] = useState([]);
-  const [popularTabs, setPopularTabs] = useState([]);
-  const [activePopularTab, setActivePopularTab] = useState('all');
-  const [activeDailyTab, setActiveDailyTab] = useState('featured');
-  const [menCategoryId, setMenCategoryId] = useState(null);
-  const [womenCategoryId, setWomenCategoryId] = useState(null);
-  const [kidsCategoryId, setKidsCategoryId] = useState(null);
+// Store banners. They name no category or product, because those come from the API.
+const STORE_SLIDES = [
+  { id: 'store-1', title: 'Technology for work, study and everything after', text: 'Tell us what you do and what you want to spend. We will help you pick.', image: '/assets/brand/hero-laptops.webp', small: '/assets/brand/hero-laptops-sm.webp', link: '/shop', button: 'Shop now' },
+  { id: 'store-2', title: 'Build the setup you keep talking about', text: 'See what is in stock and order online.', image: '/assets/brand/hero-gaming.webp', small: '/assets/brand/hero-gaming-sm.webp', link: '/shop', button: 'See products' },
+  { id: 'store-3', title: 'Not sure? Ask before you buy', text: `Call or message us on ${STORE.phoneDisplay}.`, image: '/assets/brand/hero-mobiles.webp', small: '/assets/brand/hero-mobiles-sm.webp', link: '/contact', button: 'Contact us' },
+];
 
-  // Clean up zoom elements when component mounts
-  useEffect(() => {
-    if (window.jQuery) {
-      // Remove all zoom-related DOM elements
-      window.jQuery('.zoomWindowContainer, .zoomContainer, .zoomWindow, .zoomLens').remove();
-      
-      // Clean up all images with zoom data
-      window.jQuery('img').each(function() {
-        const $img = window.jQuery(this);
-        if ($img.data('elevateZoom')) {
-          $img.removeData('elevateZoom');
-          $img.removeData('zoomImage');
-          $img.removeAttr('data-zoom-image');
-        }
-        // Remove any zoom-related inline styles
-        $img.css('cursor', '');
-      });
-    }
-  }, []);
+const SmartLink = ({ to, children, ...rest }) =>
+  /^https?:/.test(to)
+    ? <a href={to} target="_blank" rel="noopener noreferrer" {...rest}>{children}</a>
+    : <Link to={to} {...rest}>{children}</Link>;
 
-  useEffect(() => {
-    // Prevent global main.js from initializing carousels
-    if (window.jQuery && window.jQuery.fn.slick) {
-      window.reactCarouselInit = true;
-    }
+const Hero = ({ slides }) => {
+  const [{ active, leaving }, setSlide] = useState({ active: 0, leaving: null });
+  const [paused, setPaused] = useState(false);
+  const [ready, setReady] = useState(false); // later slides load only after the first one
+  const count = slides.length;
+  const current = active % count;
 
-    let isMounted = true;
-    const timers = [];
-
-    const safeTimeout = (fn, delay) => {
-      const id = setTimeout(() => {
-        if (isMounted) fn();
-      }, delay);
-      timers.push(id);
-      return id;
-    };
-
-    // Force-clean any leftover slick state from the DOM
-    const forceCleanSlick = ($el) => {
-      if (!$el || !$el.length) return;
-      try {
-        if ($el.hasClass('slick-initialized')) {
-          $el.slick('unslick');
-        }
-      } catch (e) { /* ignore */ }
-      // Remove leftover slick DOM artifacts in case unslick failed
-      $el.removeClass('slick-initialized slick-slider');
-      $el.find('.slick-list, .slick-track, .slick-arrow, .slick-dots').remove();
-      // Unwrap slick-wrapped slides
-      $el.find('.slick-slide').contents().unwrap();
-      $el.removeAttr('role tabindex');
-    };
-
-    // Initialize hero slider
-    const initHeroSlider = () => {
-      const $heroSlider = window.jQuery('.hero-slider-1');
-      if (!$heroSlider.length) return;
-
-      forceCleanSlick($heroSlider);
-
-      const $arrowContainer = window.jQuery('.hero-slider-1-arrow');
-      const hasArrowContainer = $arrowContainer.length > 0;
-
-      const slickConfig = {
-        slidesToShow: 1,
-        slidesToScroll: 1,
-        fade: true,
-        loop: true,
-        dots: true,
-        arrows: true,
-        prevArrow: '<span class="slider-btn slider-prev"><i class="fi-rs-arrow-small-left"></i></span>',
-        nextArrow: '<span class="slider-btn slider-next"><i class="fi-rs-arrow-small-right"></i></span>',
-        autoplay: true,
-        accessibility: false,
-        adaptiveHeight: false
-      };
-
-      if (hasArrowContainer) {
-        slickConfig.appendArrows = '.hero-slider-1-arrow';
-      } else {
-        slickConfig.appendArrows = $heroSlider;
-      }
-
-      try {
-        $heroSlider.slick(slickConfig);
-        initializedRefs.current.heroSlider = true;
-      } catch (e) { /* ignore */ }
-    };
-
-    // Initialize product carousels
-    const initCarausel4Columns = () => {
-      // Skip if products haven't rendered yet — the products useEffect will handle init
-      const firstCarousel = document.getElementById('carausel-4-columns');
-      if (!firstCarousel || !firstCarousel.querySelector('.product-cart-wrap')) return;
-
-      const carausels = ['carausel-4-columns', 'carausel-4-columns-2', 'carausel-4-columns-3'];
-      carausels.forEach((id, index) => {
-        const $carausel = window.jQuery(`#${id}`);
-        if (!$carausel.length) return;
-
-        forceCleanSlick($carausel);
-
-        const arrowsId = index === 0 ? 'carausel-4-columns-arrows' :
-                        index === 1 ? 'carausel-4-columns-arrows-2' :
-                        'carausel-4-columns-arrows-3';
-
-        const $arrowContainer = window.jQuery(`#${arrowsId}`);
-        const hasArrowContainer = $arrowContainer.length > 0;
-
-        const slickConfig = {
-          dots: false,
-          infinite: true,
-          speed: 1000,
-          arrows: true,
-          autoplay: true,
-          slidesToShow: 4,
-          slidesToScroll: 1,
-          loop: true,
-          adaptiveHeight: true,
-          accessibility: false,
-          responsive: [
-            { breakpoint: 1025, settings: { slidesToShow: 3, slidesToScroll: 3 } },
-            { breakpoint: 768, settings: { slidesToShow: 2, slidesToScroll: 2 } },
-            { breakpoint: 480, settings: { slidesToShow: 1, slidesToScroll: 1 } }
-          ],
-          prevArrow: '<span class="slider-btn slider-prev"><i class="fi-rs-arrow-small-left"></i></span>',
-          nextArrow: '<span class="slider-btn slider-next"><i class="fi-rs-arrow-small-right"></i></span>'
-        };
-
-        if (hasArrowContainer) {
-          slickConfig.appendArrows = `#${arrowsId}`;
-        } else {
-          slickConfig.appendArrows = $carausel;
-        }
-
-        try {
-          $carausel.slick(slickConfig);
-        } catch (e) { /* ignore */ }
-      });
-      initializedRefs.current.carausel4Columns = true;
-    };
-
-    const initAll = () => {
-      // Hero slider managed by heroSlides useEffect; product carousels managed by products useEffect
-    };
-
-    // Try to initialize - poll until jQuery + slick are available
-    let attempts = 0;
-    const maxAttempts = 20;
-
-    const tryInit = () => {
-      attempts++;
-      if (window.jQuery && window.jQuery.fn.slick) {
-        // Single short delay so DOM is ready
-        safeTimeout(initAll, 200);
-      } else if (attempts < maxAttempts) {
-        safeTimeout(tryInit, 200);
-      }
-    };
-
-    safeTimeout(tryInit, 100);
-
-    // Cleanup function
-    return () => {
-      isMounted = false;
-      timers.forEach(clearTimeout);
-      if (window.jQuery) {
-        try {
-          const $heroSlider = window.jQuery('.hero-slider-1');
-          if ($heroSlider.length && $heroSlider.hasClass('slick-initialized')) {
-            $heroSlider.slick('unslick');
-          }
-          ['carausel-4-columns', 'carausel-4-columns-2', 'carausel-4-columns-3'].forEach(id => {
-            try {
-              const $c = window.jQuery(`#${id}`);
-              if ($c.length && $c.hasClass('slick-initialized')) {
-                $c.slick('unslick');
-              }
-            } catch (e) { /* ignore */ }
-          });
-        } catch (e) { /* ignore */ }
-      }
-      initializedRefs.current = { heroSlider: false, carausel4Columns: false };
-    };
-  }, []);
-
-  // When tab changes, let CSS show the pane then refresh Slick dimensions.
-  // SlickCarousel components own initialization — this effect only fixes layout
-  // for carousels that first mounted while their tab-pane was hidden (display:none).
-  useEffect(() => {
-    if (dailyTabFirstRender.current) {
-      dailyTabFirstRender.current = false;
-      return;
-    }
-    const carouselId = activeDailyTab === 'featured' ? 'carausel-4-columns' :
-                       activeDailyTab === 'popular'  ? 'carausel-4-columns-2' :
-                                                       'carausel-4-columns-3';
-    const timer = setTimeout(() => {
-      if (!window.jQuery) return;
-      const $carousel = window.jQuery(`#${carouselId}`);
-      if ($carousel.length && $carousel.hasClass('slick-initialized')) {
-        $carousel.slick('setPosition');
-      }
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [activeDailyTab]);
-
-  // Fetch products from API
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        // Only fetch first 20 products for better performance
-        const apiProducts = await getProducts();
-        const limitedProducts = apiProducts.slice(0, 20);
-        
-        let mappedProducts = [];
-        
-        if (limitedProducts && limitedProducts.length > 0) {
-          // Map API products to component format and preserve category id for filtering
-          mappedProducts = limitedProducts.map((product, index) => {
-            // Parse imagePaths to get multiple images
-            let images = [];
-            try {
-              if (product.imagePaths) {
-                images = typeof product.imagePaths === 'string' 
-                  ? JSON.parse(product.imagePaths) 
-                  : product.imagePaths;
-              }
-            } catch (e) {
-              console.warn('Failed to parse imagePaths:', e);
-              images = [];
-            }
-
-            // Use first image as default, second as hover (or fall back to first)
-            const defaultImage = getImageUrl(images[0] || product.imagePath) || getUnsplashFallback(index);
-            const hoverImage = getImageUrl(images[1] || images[0] || product.imagePath) || getUnsplashFallback(index + 1);
-
-            return {
-              id: product.id,
-              name: product.productName || product.name || 'Product',
-              productName: product.productName || product.name || 'Product',
-              category: product.childCategory?.childCategoryName || product.category?.categoryName || 'Uncategorized',
-              categoryId: product.category?.id || product.category?.categoryId || null,
-              price: Math.round(product.price || 0),
-              oldPrice: null,
-              image: defaultImage,
-              hoverImage: hoverImage,
-              imagePath: images[0] || product.imagePath, // First image path for compare
-              imagePaths: product.imagePaths, // Full image paths array for compare
-              description: product.description, // Product description for compare
-              rating: 90,
-              badge: index < 3 ? { type: index === 0 ? 'hot' : index === 1 ? 'sale' : 'new', text: index === 0 ? 'Hot' : index === 1 ? 'Sale' : 'New' } : null,
-              vendor: product.brand?.brandName || 'NestFood',
-              brand: product.brand, // Brand object for compare
-              sku: product.sku, // SKU for compare
-              stock: product.stock // Stock for compare
-            };
-          });
-        }
-        
-        setProducts(mappedProducts);
-      } catch (error) {
-        console.error('Error fetching products:', error);
-        setProducts([]);
-      }
-    };
-
-    fetchProducts();
-  }, []);
-
-  // Fetch categories to build dynamic popular tabs
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const cats = await getCategoriesHierarchical();
-        if (cats && cats.length > 0) {
-          // Use top-level active categories as tabs (limit to 6)
-          const tabs = cats.filter(c => c.isActive).slice(0, 6).map(c => ({ id: c.id, name: c.categoryName || c.name || c.slug || 'Category' }));
-          setPopularTabs(tabs);
-          
-        }
-      } catch (err) {
-        console.error('Error fetching categories for popular tabs:', err);
-        setPopularTabs([]);
-      }
-    };
-
-    fetchCategories();
-  }, []);
-
-  const getDynamicLink = (item, fallback = '/shop') => item?.linkUrl || fallback;
-
-  const getDynamicTitle = (item, fallback = 'Shop Now') => item?.title || item?.subtitle || fallback;
-
-  const getDynamicImage = (item, fallback = '') => getImageUrl(item?.imageUrl) || fallback;
-
-  const renderBannerCta = (item, fallbackLink, fallbackText = 'Shop Now') => {
-    const text = item?.buttonText || fallbackText;
-    const link = getDynamicLink(item, fallbackLink);
-
-    if (link.startsWith('http')) {
-      return (
-        <a href={link} target="_blank" rel="noopener noreferrer" className="btn btn-xs">
-          {text} <i className="fi-rs-arrow-small-right"></i>
-        </a>
-      );
-    }
-
-    return (
-      <Link to={link} className="btn btn-xs">
-        {text} <i className="fi-rs-arrow-small-right"></i>
-      </Link>
-    );
+  const showSlide = (next) => {
+    if (next !== current) setSlide({ active: next, leaving: current });
   };
 
-  const staticHeroSlides = [
-    {
-      id: 'static-1',
-      title: 'Fresh From The Farm',
-      subtitle: 'Farm-fresh produce delivered to your doorstep',
-      imageUrl: '/assets/imgs/banner/Landingpage.jpeg',
-      linkUrl: '/shop',
-      buttonText: 'Shop Now'
-    },
-    {
-      id: 'static-2',
-      title: 'Organic and Natural',
-      subtitle: '100% organic seeds, fertilizers and farm supplies',
-      imageUrl: '/assets/imgs/banner/LandingPage2.jpeg',
-      linkUrl: '/shop',
-      buttonText: 'Shop Now'
-    }
-  ];
-
-  const dynamicHeroSlides = slider.slice(0, 6).map((item, index) => ({
-    id: item.id || `dynamic-${index}`,
-    title: item.title || item.subtitle || 'Featured Collection',
-    subtitle: item.content || item.subtitle || 'Explore the latest updates from our portal',
-    imageUrl: index === 0 ? '/assets/imgs/banner/Landingpage.jpeg' : (index === 1 ? '/assets/imgs/banner/LandingPage2.jpeg' : getDynamicImage(item, getUnsplashHeroFallback(index))),
-    linkUrl: getDynamicLink(item, '/shop'),
-    buttonText: item.buttonText || 'Explore'
-  }));
-
-  // Build hero slides with unique images so alternation is always visible.
-  const mergedHeroSlides = [...dynamicHeroSlides, ...staticHeroSlides];
-  const uniqueHeroSlides = mergedHeroSlides.filter(
-    (slide, index, arr) => arr.findIndex((item) => item.imageUrl === slide.imageUrl) === index
-  );
-
-  // Ensure at least 2 distinct slides, including LandingPage2 fallback when needed.
-  const heroSlides = uniqueHeroSlides.length >= 2
-    ? uniqueHeroSlides
-    : staticHeroSlides;
-
-  // Sole initializer for the hero slider — self-polls for jQuery/Slick
+  // Moves on by itself. Only the pause button stops it.
   useEffect(() => {
-    const timers = [];
-    let attempts = 0;
-    const tryInitHero = () => {
-      attempts++;
-      if (!window.jQuery || !window.jQuery.fn.slick) {
-        if (attempts < 20) timers.push(setTimeout(tryInitHero, 200));
-        return;
-      }
-      const $heroSlider = window.jQuery('.hero-slider-1');
-      if (!$heroSlider.length) return;
-
-      try { if ($heroSlider.hasClass('slick-initialized')) { $heroSlider.slick('unslick'); } } catch (e) { /* ignore */ }
-      $heroSlider.removeClass('slick-initialized slick-slider');
-      $heroSlider.find('.slick-list, .slick-track, .slick-arrow, .slick-dots').remove();
-      $heroSlider.find('.slick-slide').contents().unwrap();
-      $heroSlider.removeAttr('role tabindex');
-
-      try {
-        $heroSlider.slick({
-          slidesToShow: 1,
-          slidesToScroll: 1,
-          fade: true,
-          loop: true,
-          dots: true,
-          arrows: true,
-          prevArrow: '<span class="slider-btn slider-prev"><i class="fi-rs-arrow-small-left"></i></span>',
-          nextArrow: '<span class="slider-btn slider-next"><i class="fi-rs-arrow-small-right"></i></span>',
-          autoplay: true,
-          appendArrows: '.hero-slider-1-arrow',
-          accessibility: false,
-          adaptiveHeight: false
-        });
-      } catch (e) { /* ignore */ }
-    };
-    timers.push(setTimeout(tryInitHero, 100));
-    return () => timers.forEach(clearTimeout);
-  }, [heroSlides.length]);
-
+    if (paused || !ready || count < 2) return undefined;
+    const id = setTimeout(() => showSlide((current + 1) % count), SLIDE_MS);
+    return () => clearTimeout(id);
+  }, [current, paused, ready, count]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <main className="main">
-      {/* Hero Slider Section - Style 2 */}
-      <section className="home-slider style-2 position-relative mb-50">
-        <div className="container">
-          <div className="row">
-            <div className="col-xl-8 col-lg-12">
-              <div className="home-slide-cover">
-                <div className="hero-slider-1 style-4 dot-style-1 dot-style-1-position-1" ref={heroSliderRef} key={heroSlides.map(s => s.id).join(',')}>
-                  {heroSlides.map((slide) => (
-                    <div
-                      key={slide.id}
-                      className="single-hero-slider single-animation-wrap"
-                      style={{
-                        backgroundImage: `url(${slide.imageUrl})`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                        minHeight: '500px'
-                      }}
-                    >
-                    </div>
-                  ))}
-                </div>
-                <div className="slider-arrow hero-slider-1-arrow"></div>
-              </div>
-            </div>
-            <div className="col-lg-4 d-none d-xl-block">
-              <div
-                className="banner-img style-3 animated animated"
-                style={{
-                  backgroundImage: "url('/assets/imgs/banner/SideImage.jpeg')",
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center'
-                }}
-              >
-                <div className="banner-text mt-50">
-                  {renderBannerCta(banner[0], '/shop')}
-                </div>
-              </div>
+    <div className="container">
+    <section
+      className="dt-hero"
+      aria-label="Featured"
+    >
+      {slides.map((slide, i) => (
+        <div key={slide.id} className={`dt-hero-slide ${i === current ? 'is-active' : ''} ${i === current && leaving !== null ? 'is-entering' : ''} ${i === leaving ? 'is-leaving' : ''}`} aria-hidden={i !== current}>
+          {(i === 0 || ready) && (
+            <picture>
+              {slide.small && <source media="(max-width: 767px)" srcSet={slide.small} />}
+              <img
+                src={slide.image}
+                alt=""
+                width="1280"
+                height="860"
+                decoding="async"
+                {...(i === 0 ? { fetchpriority: 'high' } : {})}
+                onLoad={i === 0 ? () => setReady(true) : undefined}
+                onError={i === 0 ? () => setReady(true) : undefined}
+              />
+            </picture>
+          )}
+          <div className="dt-hero-inner">
+            <div className="dt-hero-copy">
+              {i === 0 ? <h1>{slide.title}</h1> : <h2>{slide.title}</h2>}
+              {slide.text && <p>{slide.text}</p>}
+              <SmartLink to={slide.link} className="dt-btn dt-btn-accent" tabIndex={i === current ? 0 : -1}>{slide.button}</SmartLink>
             </div>
           </div>
         </div>
-      </section>
-      {/*End hero slider*/}
-
-      {/* Product Tabs Section */}
-      <section className="product-tabs section-padding position-relative">
-        <div className="container">
-          <div className="section-title style-2">
-            <h3>Popular Products</h3>
-            <ul className="nav nav-tabs links" id="myTab" role="tablist">
-              <li className="nav-item" role="presentation">
-                <button
-                  className={`nav-link ${activePopularTab === 'all' ? 'active' : ''}`}
-                  type="button"
-                  onClick={() => setActivePopularTab('all')}
-                >All</button>
-              </li>
-              {popularTabs.map((tab) => (
-                <li className="nav-item" role="presentation" key={tab.id}>
-                  <button
-                    className={`nav-link ${String(activePopularTab) === String(tab.id) ? 'active' : ''}`}
-                    type="button"
-                    onClick={() => setActivePopularTab(tab.id)}
-                  >{tab.name}</button>
-                </li>
-              ))}
-            </ul>
-          </div>
-          {/*End nav-tabs*/}
-          <div className="tab-content" id="myTabContent">
-            <div className="tab-pane fade show active" id="tab-one" role="tabpanel" aria-labelledby="tab-one">
-              <div className="row product-grid-4">
-                {(() => {
-                  const productsToShow = activePopularTab === 'all'
-                    ? products
-                    : products.filter(p => String(p.categoryId) === String(activePopularTab));
-
-                  if (productsToShow.length === 0) {
-                    return (
-                      <NoProductsFound
-                        hasFilters={activePopularTab !== 'all'}
-                        message={activePopularTab !== 'all' ? 'No products found in this category' : 'No products available'}
-                      />
-                    );
-                  }
-
-                  return productsToShow.map((product, index) => (
-                    <div key={product.id} className="col-lg-1-5 col-md-4 col-12 col-sm-6">
-                    <div className="product-cart-wrap mb-30">
-                      <div className="product-img-action-wrap" style={{ position: 'relative' }}>
-                        <div className="product-img product-img-zoom">
-                          <Link to={`/shop-product-right?id=${product.id}`}>
-                            <img
-                              className="default-img"
-                              src={product.image}
-                              alt={product.name}
-                              style={{ width: '100%', height: 'auto', maxWidth: '100%' }}
-                              onError={(e) => { e.target.src = getUnsplashFallback(index); }}
-                            />
-                            <img
-                              className="hover-img"
-                              src={product.hoverImage}
-                              alt={product.name}
-                              style={{ width: '100%', height: 'auto', maxWidth: '100%' }}
-                              onError={(e) => { e.target.src = getUnsplashFallback(index + 1); }}
-                            />
-                          </Link>
-                        </div>
-                        <div className="product-action-1">
-                          <button type="button" aria-label="Add To Wishlist" className="action-btn" onClick={(e) => { e.preventDefault(); e.stopPropagation(); addToWishlist(product); }} style={isInWishlist(product.id) ? { color: '#ff0000' } : {}}><i className="fi-rs-heart"></i></button>
-                          <button type="button" aria-label="Compare" className="action-btn" onClick={(e) => { e.preventDefault(); e.stopPropagation(); addToCompare(product); }} style={isInCompare(product.id) ? { color: '#3BB77E' } : {}}><i className="fi-rs-shuffle"></i></button>
-                          <button type="button" aria-label="Quick view" className="action-btn" data-bs-toggle="modal" data-bs-target="#quickViewModal" onClick={(e) => { e.preventDefault(); e.stopPropagation(); showQuickView(product); }}><i className="fi-rs-eye"></i></button>
-                        </div>
-                        {product.badge && (
-                          <div className="product-badges product-badges-position product-badges-mrg">
-                            <span className={product.badge.type}>{product.badge.text}</span>
-                          </div>
-                        )}
-                      </div>
-                      <div className="product-content-wrap">
-                        <div className="product-category">
-                          <Link to="/shop">{product.category}</Link>
-                        </div>
-                        <h2><Link to={`/shop-product-right?id=${product.id}`}>{product.name}</Link></h2>
-                        <div className="product-rate-cover">
-                          <div className="product-rate d-inline-block">
-                            <div className="product-rating" style={{ width: `${product.rating}%` }}></div>
-                          </div>
-                          <span className="font-small ml-5 text-muted"> (4.0)</span>
-                        </div>
-                        <div>
-                          <span className="font-small text-muted">By <Link to="/vendors-grid">{product.vendor}</Link></span>
-                        </div>
-                        <div className="product-card-bottom">
-                          <div className="product-price">
-                            <span>{product.price}</span>
-                            {product.oldPrice && <span className="old-price">{product.oldPrice}</span>}
-                          </div>
-                          <div className="add-cart">
-                            <Link 
-                              className="add" 
-                              to="#"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                addToCart({
-                                  id: product.id,
-                                  name: product.name,
-                                  productName: product.name,
-                                  price: product.price,
-                                  image: product.image || getUnsplashFallback(index + 20),
-                                  quantity: 1,
-                                  stock: product.quantity || 999
-                                });
-                              }}
-                            >
-                              <i className="fi-rs-shopping-cart mr-5"></i>Add
-                            </Link>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ));
-                })()}
-              </div>
-            </div>
-            <div className="tab-pane fade" id="tab-two" role="tabpanel" aria-labelledby="tab-two">
-              <NoProductsFound message="No products available at the moment" />
-            </div>
-            <div className="tab-pane fade" id="tab-three" role="tabpanel" aria-labelledby="tab-three">
-              <NoProductsFound message="No products available at the moment" />
-            </div>
-            <div className="tab-pane fade" id="tab-four" role="tabpanel" aria-labelledby="tab-four">
-              <NoProductsFound message="No products available at the moment" />
-            </div>
-            <div className="tab-pane fade" id="tab-five" role="tabpanel" aria-labelledby="tab-five">
-              <NoProductsFound message="No products available at the moment" />
-            </div>
-            <div className="tab-pane fade" id="tab-six" role="tabpanel" aria-labelledby="tab-six">
-              <NoProductsFound message="No products available at the moment" />
-            </div>
-            <div className="tab-pane fade" id="tab-seven" role="tabpanel" aria-labelledby="tab-seven">
-              <NoProductsFound message="No products available at the moment" />
-            </div>
-          </div>
-        </div>
-      </section>
-      {/*End product tabs*/}
-
-      {/* Daily Best Sells Section */}
-      <section className="section-padding pb-5 daily-best-sells-section">
-        <div className="container">
-          <div className="section-title">
-            <h3 className="">Daily Best Sells</h3>
-            <ul className="nav nav-tabs links" id="myTab-2" role="tablist">
-              <li className="nav-item" role="presentation">
-                <button 
-                  className={`nav-link ${activeDailyTab === 'featured' ? 'active' : ''}`}
-                  type="button" 
-                  onClick={() => setActiveDailyTab('featured')}
-                >Featured</button>
-              </li>
-              <li className="nav-item" role="presentation">
-                <button 
-                  className={`nav-link ${activeDailyTab === 'popular' ? 'active' : ''}`}
-                  type="button" 
-                  onClick={() => setActiveDailyTab('popular')}
-                >Popular</button>
-              </li>
-              <li className="nav-item" role="presentation">
-                <button 
-                  className={`nav-link ${activeDailyTab === 'new' ? 'active' : ''}`}
-                  type="button" 
-                  onClick={() => setActiveDailyTab('new')}
-                >New added</button>
-              </li>
-            </ul>
-          </div>
-          <div className="row">
-            <div className="col-lg-3 d-none d-lg-flex">
-              <div className="banner-img style-2">
-                <div className="banner-text">
-                  <h2 className="mb-100">Every thing you need at one place</h2>
-                  <Link to="/shop" className="btn btn-xs">Shop Now <i className="fi-rs-arrow-small-right"></i></Link>
-                </div>
-              </div>
-            </div>
-            <div className="col-lg-9 col-md-12" style={{ position: 'relative' }}>
-              <div ref={loadingOverlayRef} style={{
-                display: 'none',
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: 'rgba(255, 255, 255, 0.9)',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 10,
-                minHeight: '400px'
-              }}>
-                <div className="spinner-border text-success" role="status" style={{ width: '3rem', height: '3rem' }}>
-                  <span className="visually-hidden">Loading...</span>
-                </div>
-              </div>
-              <div className="tab-content" id="myTabContent-1" ref={tabContentRef} style={{ transition: 'opacity 0.3s ease' }}>
-                <div className={`tab-pane fade ${activeDailyTab === 'featured' ? 'show active' : ''}`} id="tab-one-1" role="tabpanel" aria-labelledby="tab-one-1">
-                  {(() => {
-                    const featuredProducts = products.slice(0, 6);
-                    if (featuredProducts.length === 0) {
-                      return (
-                        <div className="row">
-                          <NoProductsFound
-                            message="No featured products available at the moment"
-                          />
-                        </div>
-                      );
-                    }
-                    return (
-                  <div className="carausel-4-columns-cover arrow-center position-relative">
-                    <div className="slider-arrow slider-arrow-2 carausel-4-columns-arrow" id="carausel-4-columns-arrows"></div>
-                    <SlickCarousel id="carausel-4-columns" arrowsId="carausel-4-columns-arrows" className="carausel-4-columns carausel-arrow-center">
-                      {featuredProducts.map((product, index) => (
-                        <div key={product.id} className="product-cart-wrap">
-                          <div className="product-img-action-wrap" style={{ position: 'relative' }}>
-                            <div className="product-img product-img-zoom">
-                              <Link to={`/shop-product-right?id=${product.id}`}>
-                                <img
-                                  className="default-img"
-                                  src={product.image}
-                                  alt={product.name}
-                                  onError={(e) => { e.target.src = getUnsplashFallback(index + 100); }}
-                                />
-                                <img
-                                  className="hover-img"
-                                  src={product.hoverImage}
-                                  alt={product.name}
-                                  onError={(e) => { e.target.src = getUnsplashFallback(index + 101); }}
-                                />
-                              </Link>
-                            </div>
-                            <div className="product-action-1">
-                              <button type="button" aria-label="Add To Wishlist" className="action-btn small hover-up" onClick={(e) => { e.preventDefault(); e.stopPropagation(); addToWishlist(product); }} style={isInWishlist(product.id) ? { color: '#ff0000' } : {}}><i className="fi-rs-heart"></i></button>
-                              <button type="button" aria-label="Compare" className="action-btn small hover-up" onClick={(e) => { e.preventDefault(); e.stopPropagation(); addToCompare(product); }} style={isInCompare(product.id) ? { color: '#3BB77E' } : {}}><i className="fi-rs-shuffle"></i></button>
-                              <button type="button" aria-label="Quick view" className="action-btn small hover-up" data-bs-toggle="modal" data-bs-target="#quickViewModal" onClick={(e) => { e.preventDefault(); e.stopPropagation(); showQuickView(product); }}><i className="fi-rs-eye"></i></button>
-                            </div>
-                            {product.badge && (
-                              <div className="product-badges product-badges-position product-badges-mrg">
-                                <span className={product.badge.type}>{product.badge.text}</span>
-                              </div>
-                            )}
-                          </div>
-                          <div className="product-content-wrap">
-                            <div className="product-category">
-                              <Link to="/shop">{product.category}</Link>
-                            </div>
-                            <h2><Link to={`/shop-product-right?id=${product.id}`}>{product.name}</Link></h2>
-                            <div className="product-rate d-inline-block">
-                              <div className="product-rating" style={{ width: `${product.rating}%` }}></div>
-                            </div>
-                            <div className="product-price mt-10">
-                              <span>{product.price} </span>
-                              {product.oldPrice && <span className="old-price">{product.oldPrice}</span>}
-                            </div>
-                            <div className="sold mt-15 mb-15">
-                              <div className="progress mb-5">
-                                <div className="progress-bar" role="progressbar" style={{ width: '50%' }} aria-valuemin="0" aria-valuemax="100"></div>
-                              </div>
-                              <span className="font-xs text-heading"> Sold: 90/120</span>
-                            </div>
-                            <button 
-                              type="button"
-                              className="btn w-100 hover-up"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                addToCart({
-                                  id: product.id,
-                                  name: product.name,
-                                  productName: product.name,
-                                  price: product.price,
-                                  image: product.image || getUnsplashFallback(index + 120),
-                                  quantity: 1,
-                                  stock: product.quantity || 999
-                                });
-                              }}
-                            >
-                              <i className="fi-rs-shopping-cart mr-5"></i>Add To Cart
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </SlickCarousel>
-                  </div>
-                    );
-                  })()}
-                </div>
-                <div className={`tab-pane fade ${activeDailyTab === 'popular' ? 'show active' : ''}`} id="tab-two-1" role="tabpanel" aria-labelledby="tab-two-1">
-                  {(() => {
-                    const popularProducts = products.slice(6, 12);
-                    if (popularProducts.length === 0) {
-                      return (
-                        <div className="row">
-                          <NoProductsFound
-                            message="No popular products available at the moment"
-                          />
-                        </div>
-                      );
-                    }
-                    return (
-                      <div className="carausel-4-columns-cover arrow-center position-relative">
-                        <div className="slider-arrow slider-arrow-2 carausel-4-columns-arrow" id="carausel-4-columns-arrows-2"></div>
-                        <SlickCarousel id="carausel-4-columns-2" arrowsId="carausel-4-columns-arrows-2" className="carausel-4-columns carausel-arrow-center">
-                          {popularProducts.map((product, index) => (
-                            <div key={product.id} className="product-cart-wrap">
-                              <div className="product-img-action-wrap" style={{ position: 'relative' }}>
-                                <div className="product-img product-img-zoom">
-                                  <Link to={`/shop-product-right?id=${product.id}`}>
-                                    <img className="default-img" src={product.image} alt={product.name} onError={(e) => { e.target.src = getUnsplashFallback(index + 200); }} />
-                                  </Link>
-                                </div>
-                                <div className="product-action-1">
-                                  <button type="button" aria-label="Add To Wishlist" className="action-btn small hover-up" onClick={(e) => { e.preventDefault(); e.stopPropagation(); addToWishlist(product); }} style={isInWishlist(product.id) ? { color: '#ff0000' } : {}}><i className="fi-rs-heart"></i></button>
-                                  <button type="button" aria-label="Compare" className="action-btn small hover-up" onClick={(e) => { e.preventDefault(); e.stopPropagation(); addToCompare(product); }} style={isInCompare(product.id) ? { color: '#3BB77E' } : {}}><i className="fi-rs-shuffle"></i></button>
-                                  <button type="button" aria-label="Quick view" className="action-btn small hover-up" data-bs-toggle="modal" data-bs-target="#quickViewModal" onClick={(e) => { e.preventDefault(); e.stopPropagation(); showQuickView(product); }}><i className="fi-rs-eye"></i></button>
-                                </div>
-                                {product.badge && (
-                                  <div className="product-badges product-badges-position product-badges-mrg">
-                                    <span className={product.badge.type}>{product.badge.text}</span>
-                                  </div>
-                                )}
-                              </div>
-                              <div className="product-content-wrap">
-                                <h2><Link to={`/shop-product-right?id=${product.id}`}>{product.name}</Link></h2>
-                                <div className="product-price mt-10"><span>{product.price}</span></div>
-                                <button type="button" className="btn w-100 hover-up" onClick={(e) => { e.preventDefault(); addToCart({ id: product.id, name: product.name, productName: product.name, price: product.price, image: product.image || getUnsplashFallback(index + 220), quantity: 1, stock: product.quantity || 999 }); }}><i className="fi-rs-shopping-cart mr-5"></i>Add To Cart</button>
-                              </div>
-                            </div>
-                          ))}
-                        </SlickCarousel>
-                      </div>
-                    );
-                  })()}
-                </div>
-                <div className={`tab-pane fade ${activeDailyTab === 'new' ? 'show active' : ''}`} id="tab-three-1" role="tabpanel" aria-labelledby="tab-three-1">
-                  {(() => {
-                    const newProducts = products.slice(12, 18);
-                    if (newProducts.length === 0) {
-                      return (
-                        <div className="row">
-                          <NoProductsFound
-                            message="No new products available at the moment"
-                          />
-                        </div>
-                      );
-                    }
-                    return (
-                      <div className="carausel-4-columns-cover arrow-center position-relative">
-                        <div className="slider-arrow slider-arrow-2 carausel-4-columns-arrow" id="carausel-4-columns-arrows-3"></div>
-                        <SlickCarousel id="carausel-4-columns-3" arrowsId="carausel-4-columns-arrows-3" className="carausel-4-columns carausel-arrow-center">
-                          {newProducts.map((product, index) => (
-                            <div key={product.id} className="product-cart-wrap">
-                              <div className="product-img-action-wrap" style={{ position: 'relative' }}>
-                                <div className="product-img product-img-zoom">
-                                  <Link to={`/shop-product-right?id=${product.id}`}>
-                                    <img className="default-img" src={product.image} alt={product.name} onError={(e) => { e.target.src = getUnsplashFallback(index + 300); }} />
-                                  </Link>
-                                </div>
-                                <div className="product-action-1">
-                                  <button type="button" aria-label="Add To Wishlist" className="action-btn small hover-up" onClick={(e) => { e.preventDefault(); e.stopPropagation(); addToWishlist(product); }} style={isInWishlist(product.id) ? { color: '#ff0000' } : {}}><i className="fi-rs-heart"></i></button>
-                                  <button type="button" aria-label="Compare" className="action-btn small hover-up" onClick={(e) => { e.preventDefault(); e.stopPropagation(); addToCompare(product); }} style={isInCompare(product.id) ? { color: '#3BB77E' } : {}}><i className="fi-rs-shuffle"></i></button>
-                                  <button type="button" aria-label="Quick view" className="action-btn small hover-up" data-bs-toggle="modal" data-bs-target="#quickViewModal" onClick={(e) => { e.preventDefault(); e.stopPropagation(); showQuickView(product); }}><i className="fi-rs-eye"></i></button>
-                                </div>
-                                {product.badge && (
-                                  <div className="product-badges product-badges-position product-badges-mrg">
-                                    <span className={product.badge.type}>{product.badge.text}</span>
-                                  </div>
-                                )}
-                              </div>
-                              <div className="product-content-wrap">
-                                <h2><Link to={`/shop-product-right?id=${product.id}`}>{product.name}</Link></h2>
-                                <div className="product-price mt-10"><span>{product.price}</span></div>
-                                <button type="button" className="btn w-100 hover-up" onClick={(e) => { e.preventDefault(); addToCart({ id: product.id, name: product.name, productName: product.name, price: product.price, image: product.image || getUnsplashFallback(index + 320), quantity: 1, stock: product.quantity || 999 }); }}><i className="fi-rs-shopping-cart mr-5"></i>Add To Cart</button>
-                              </div>
-                            </div>
-                          ))}
-                        </SlickCarousel>
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      {/*End Daily Best Sells*/}
-
-      {/* Deals Of The Day Section */}
-      <section className="section-padding pb-5">
-        <div className="container">
-          <div className="section-title">
-            <h3 className="">Deals Of The Day</h3>
-            <Link className="show-all" to="/shop">
-              All Deals
-              <i className="fi-rs-angle-right"></i>
-            </Link>
-          </div>
-          <div className="row">
-            {products.slice(0, 4).map((product, index) => (
-              <div key={product.id} className={`col-xl-3 col-lg-4 col-md-6 ${index >= 2 ? 'd-none d-lg-block' : ''} ${index === 3 ? 'd-none d-xl-block' : ''}`}>
-                <div className="product-cart-wrap style-2">
-                  <div className="product-img-action-wrap" style={{ position: 'relative' }}>
-                    <div className="product-img">
-                      <Link to={`/shop-product-right?id=${product.id}`}>
-                        <img 
-                          src={product.image} 
-                          alt={product.name}
-                          onError={(e) => { e.target.src = getUnsplashFallback(index + 200); }}
-                        />
-                      </Link>
-                    </div>
-                  </div>
-                  <div className="product-content-wrap">
-                    <div className="deals-countdown-wrap">
-                      <div className="deals-countdown" data-countdown={`2025/${12 - index}/25 00:00:00`}></div>
-                    </div>
-                    <div className="deals-content">
-                      <h2><Link to={`/shop-product-right?id=${product.id}`}>{product.name}</Link></h2>
-                      <div className="product-rate-cover">
-                        <div className="product-rate d-inline-block">
-                          <div className="product-rating" style={{ width: `${product.rating}%` }}></div>
-                        </div>
-                        <span className="font-small ml-5 text-muted"> (4.0)</span>
-                      </div>
-                      <div>
-                        <span className="font-small text-muted">By <Link to="/vendors-grid">{product.vendor}</Link></span>
-                      </div>
-                      <div className="product-card-bottom">
-                        <div className="product-price">
-                          <span>{product.price}</span>
-                          {product.oldPrice && <span className="old-price">{product.oldPrice}</span>}
-                        </div>
-                        <div className="add-cart">
-                          <button 
-                            className="add" 
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              addToCart({
-                                id: product.id,
-                                name: product.name,
-                                productName: product.name,
-                                price: product.price,
-                                image: product.image || getUnsplashFallback(index + 420),
-                                quantity: 1,
-                                stock: product.quantity || 999
-                              });
-                            }}
-                          >
-                            <i className="fi-rs-shopping-cart mr-5"></i>Add
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+      ))}
+      {count > 1 && (
+        <div className="dt-hero-nav">
+          <div>
+            {slides.map((slide, i) => (
+              <button
+                key={slide.id}
+                type="button"
+                className={i === current ? 'is-active' : ''}
+                aria-label={`Show slide ${i + 1}`}
+                aria-current={i === current}
+                onClick={() => showSlide(i)}
+              />
             ))}
+            <button type="button" className="dt-hero-pause" aria-label={paused ? 'Play slides' : 'Pause slides'} onClick={() => setPaused(!paused)}>
+              <i className={paused ? 'fi-rs-play' : 'fi-rs-pause'}></i>
+            </button>
           </div>
         </div>
-      </section>
-      {/*End Deals Of The Day*/}
+      )}
+    </section>
+    </div>
+  );
+};
 
-      {/* Top Selling / Trending / Recently Added Section */}
-      <section className="section-padding mb-30">
-        <div className="container">
-          <div className="row">
-            <div className="col-xl-3 col-lg-4 col-md-6 mb-sm-5 mb-md-0">
-              <h4 className="section-title style-1 mb-30 animated animated">Top Selling</h4>
-              <div className="product-list-small animated animated">
-                {products.slice(0, 3).map((product, index) => {
-                  const productImage = product.image || `/assets/imgs/shop/product-${(index % 10) + 1}-1.jpg`;
-                  return (
-                    <article key={product.id} className="row align-items-center hover-up">
-                      <figure className="col-md-4 mb-0">
-                        <Link to={`/shop-product-right?id=${product.id}`}>
-                          <img 
-                            src={productImage} 
-                            alt={product.name || 'Product'}
-                            onError={(e) => {
-                              e.target.src = getUnsplashFallback(index + 520);
-                            }}
-                          />
-                        </Link>
-                      </figure>
-                      <div className="col-md-8 mb-0">
-                        <h6>
-                          <Link to={`/shop-product-right?id=${product.id}`}>{product.name || 'Product'}</Link>
-                        </h6>
-                        <div className="product-rate-cover">
-                          <div className="product-rate d-inline-block">
-                            <div className="product-rating" style={{ width: '90%' }}></div>
-                          </div>
-                          <span className="font-small ml-5 text-muted"> (4.0)</span>
-                        </div>
-                        <div className="product-price">
-                          <span>${product.price || 0}</span>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="col-xl-3 col-lg-4 col-md-6 mb-md-0">
-              <h4 className="section-title style-1 mb-30 animated animated">Trending Products</h4>
-              <div className="product-list-small animated animated">
-                {products.slice(3, 6).map((product, index) => {
-                  const productImage = product.image || `/assets/imgs/shop/product-${((index + 3) % 10) + 1}-1.jpg`;
-                  return (
-                    <article key={product.id} className="row align-items-center hover-up">
-                      <figure className="col-md-4 mb-0">
-                        <Link to={`/shop-product-right?id=${product.id}`}>
-                          <img 
-                            src={productImage} 
-                            alt={product.name || 'Product'}
-                            onError={(e) => {
-                              e.target.src = getUnsplashFallback(index + 620);
-                            }}
-                          />
-                        </Link>
-                      </figure>
-                      <div className="col-md-8 mb-0">
-                        <h6>
-                          <Link to={`/shop-product-right?id=${product.id}`}>{product.name || 'Product'}</Link>
-                        </h6>
-                        <div className="product-rate-cover">
-                          <div className="product-rate d-inline-block">
-                            <div className="product-rating" style={{ width: '90%' }}></div>
-                          </div>
-                          <span className="font-small ml-5 text-muted"> (4.0)</span>
-                        </div>
-                        <div className="product-price">
-                          <span>${product.price || 0}</span>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="col-xl-3 col-lg-4 col-md-6">
-              <h4 className="section-title style-1 mb-30 animated animated">Recently added</h4>
-              <div className="product-list-small animated animated">
-                {products.slice(5, 8).map((product, index) => {
-                  const productImage = product.image || `/assets/imgs/shop/product-${((index + 5) % 10) + 1}-1.jpg`;
-                  return (
-                    <article key={product.id} className="row align-items-center hover-up">
-                      <figure className="col-md-4 mb-0">
-                        <Link to={`/shop-product-right?id=${product.id}`}>
-                          <img 
-                            src={productImage} 
-                            alt={product.name || 'Product'}
-                            onError={(e) => {
-                              e.target.src = getUnsplashFallback(index + 720);
-                            }}
-                          />
-                        </Link>
-                      </figure>
-                      <div className="col-md-8 mb-0">
-                        <h6>
-                          <Link to={`/shop-product-right?id=${product.id}`}>{product.name || 'Product'}</Link>
-                        </h6>
-                        <div className="product-rate-cover">
-                          <div className="product-rate d-inline-block">
-                            <div className="product-rating" style={{ width: '90%' }}></div>
-                          </div>
-                          <span className="font-small ml-5 text-muted"> (4.0)</span>
-                        </div>
-                        <div className="product-price">
-                          <span>${product.price || 0}</span>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="col-xl-3 col-lg-4 col-md-6 d-none d-xl-block">
-              <h4 className="section-title style-1 mb-30 animated animated">Top Rated</h4>
-              <div className="product-list-small animated animated">
-                {products.slice(0, 3).map((product, index) => {
-                  const productImage = product.image || `/assets/imgs/shop/product-${(index % 10) + 1}-1.jpg`;
-                  return (
-                    <article key={product.id} className="row align-items-center hover-up">
-                      <figure className="col-md-4 mb-0">
-                        <Link to={`/shop-product-right?id=${product.id}`}>
-                          <img 
-                            src={productImage} 
-                            alt={product.name || 'Product'}
-                            onError={(e) => {
-                              e.target.src = getUnsplashFallback(index + 820);
-                            }}
-                          />
-                        </Link>
-                      </figure>
-                      <div className="col-md-8 mb-0">
-                        <h6>
-                          <Link to={`/shop-product-right?id=${product.id}`}>{product.name || 'Product'}</Link>
-                        </h6>
-                        <div className="product-rate-cover">
-                          <div className="product-rate d-inline-block">
-                            <div className="product-rating" style={{ width: '90%' }}></div>
-                          </div>
-                          <span className="font-small ml-5 text-muted"> (4.0)</span>
-                        </div>
-                        <div className="product-price">
-                          <span>${product.price || 0}</span>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+const Home = () => {
+  const { slider } = useWebContent();
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [activeCategory, setActiveCategory] = useState('all');
+
+  useEffect(() => {
+    let mounted = true;
+    getProducts().then((data) => {
+      if (!mounted) return;
+      const newestFirst = [...(data || [])].sort((a, b) => new Date(b.createdOn || 0) - new Date(a.createdOn || 0));
+      setProducts(newestFirst.map(toCardProduct));
+      setLoading(false);
+    });
+    getCategoriesHierarchical().then((data) => {
+      if (!mounted) return;
+      setCategories((data || []).filter((c) => c.isActive));
+      setCategoriesLoading(false);
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  // Slides added in the admin portal come after ours, once they have an image.
+  const slides = useMemo(() => [
+    ...STORE_SLIDES,
+    ...slider.filter((s) => s.imageUrl && s.title).slice(0, 4).map((s) => ({
+      id: `portal-${s.id}`,
+      title: s.title,
+      text: s.subtitle || s.content,
+      image: getImageUrl(s.imageUrl),
+      link: s.linkUrl || '/shop',
+      button: s.buttonText || 'Shop now',
+    })),
+  ], [slider]);
+
+  // Categories have no photo of their own, so each tile borrows its newest product's.
+  const tiles = categories.slice(0, CATEGORIES_SHOWN).map((c) => {
+    const own = products.filter((p) => String(p.categoryId) === String(c.id));
+    return { id: c.id, name: c.categoryName, count: own.length, image: own.find((p) => p.imagePath)?.image || PLACEHOLDER_IMAGE };
+  });
+
+  const tabs = categories.filter((c) => products.some((p) => String(p.categoryId) === String(c.id))).slice(0, 6);
+  const shown = products
+    .filter((p) => activeCategory === 'all' || String(p.categoryId) === String(activeCategory))
+    .slice(0, PRODUCTS_SHOWN);
+
+  return (
+    <div className="dt-home">
+      <Hero slides={slides} />
+
+      <section className="container dt-facts">
+        <div>
+          <i className="fi-rs-money"></i>
+          <h3>Cash on delivery</h3>
+          <p>Order online and pay when your order arrives.</p>
+        </div>
+        <div>
+          <i className="fi-rs-shop"></i>
+          <h3>A shop you can visit</h3>
+          <p>{STORE.addressLine1}, District Bahawalpur. <a href={STORE.mapUrl} target="_blank" rel="noopener noreferrer">Get directions</a></p>
+        </div>
+        <div>
+          <i className="fi-rs-headset"></i>
+          <h3>Talk to a person</h3>
+          <p>Call <a href={STORE.phoneHref}>{STORE.phoneDisplay}</a> about stock, prices or an order.</p>
         </div>
       </section>
-      {/*End Top Selling*/}
 
-      {footer.length > 0 && (
-        <section className="section-padding pt-0 mb-30">
-          <div className="container">
-            <div className="row">
-              {footer.slice(0, 4).map((item, index) => (
-                <div key={item.id || index} className="col-lg-3 col-md-6 mb-20">
-                  <div className="p-20 border-radius-10" style={{ backgroundColor: '#eef9f2', minHeight: '170px' }}>
-                    <h5 className="mb-10">{item.title || 'Portal Notice'}</h5>
-                    <p style={{ fontSize: '13px' }} className="mb-10">{item.subtitle || item.content || 'Stay updated with latest announcements.'}</p>
-                    {renderBannerCta(item, '/shop', item.buttonText || 'Read More')}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+      {(categoriesLoading || tiles.length > 0) && (
+        <section className="container dt-departments" aria-label="Categories">
+          {categoriesLoading
+            ? Array.from({ length: 5 }, (_, i) => <div key={i} className="dt-tile-skeleton" />)
+            : tiles.map((t) => (
+              <Link key={t.id} to={`/shop?categoryId=${t.id}`}>
+                {loading
+                  ? <div className="dt-tile-photo" />
+                  : <img src={t.image} alt="" width="480" height="360" loading="lazy" decoding="async" onError={handleImageError} />}
+                <span><strong>{t.name}</strong>{loading ? '\u00a0' : `${t.count} ${t.count === 1 ? 'product' : 'products'}`}</span>
+              </Link>
+            ))}
         </section>
       )}
 
-    </main>
+      <section className="container dt-section">
+        <div className="dt-section-head">
+          <h2>Latest products</h2>
+          {tabs.length > 1 && (
+            <div className="dt-tabs">
+              <button type="button" aria-pressed={activeCategory === 'all'} onClick={() => setActiveCategory('all')}>All</button>
+              {tabs.map((c) => (
+                <button key={c.id} type="button" aria-pressed={activeCategory === c.id} onClick={() => setActiveCategory(c.id)}>{c.categoryName}</button>
+              ))}
+            </div>
+          )}
+          <Link className="dt-more" to="/shop">See everything<i className="fi-rs-arrow-small-right"></i></Link>
+        </div>
+        <div className="dt-grid">
+          {loading
+            ? Array.from({ length: PRODUCTS_SHOWN }, (_, i) => <div key={i} className="dt-card-skeleton" />)
+            : shown.map((p) => <ProductCard key={p.id} product={p} />)}
+        </div>
+        {!loading && products.length === 0 && (
+          <p className="dt-empty">
+            There are no products to show right now. For stock and prices, call us on <a href={STORE.phoneHref}>{STORE.phoneDisplay}</a>.
+          </p>
+        )}
+      </section>
+
+      <section className="container">
+        <div className="dt-promo">
+          <div>
+            <h2>Not sure what fits your budget?</h2>
+            <p>Tell us what you need it for and what you want to spend. We will suggest something that suits.</p>
+            <a className="dt-btn dt-btn-accent" href={whatsappLink('Hello Daud Tech, please help me choose a product. My budget is: ')} target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
+          </div>
+          <img src="/assets/brand/promo-gaming.webp" alt="" width="900" height="520" loading="lazy" decoding="async" onError={handleImageError} />
+        </div>
+      </section>
+    </div>
   );
 };
 

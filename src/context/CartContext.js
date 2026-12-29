@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { showSuccess } from '../utils/swal';
-import { getClothingImage } from '../utils/imageUtils';
+import { getProductImage } from '../utils/imageUtils';
 
 const CartContext = createContext();
 
@@ -71,7 +71,7 @@ export const CartProvider = ({ children }) => {
             id: product.id,
             productName: productName,
             price: Number(product.price) || 0,
-            image: getClothingImage(product.imagePath || product.image || null, Math.floor(Math.random() * 10)),
+            image: getProductImage(product.imagePath || product.image),
             quantity: quantity,
             unit: product.unit || '',
             sku: product.sku || '',

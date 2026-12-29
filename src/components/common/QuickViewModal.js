@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { getImageUrl, getUnsplashFallback } from '../../utils/imageUtils';
+import { getImageUrl, handleImageError, PLACEHOLDER_IMAGE } from '../../utils/imageUtils';
 import { getSafeHtml } from '../../utils/sanitizeHtml';
 import { useQuickView } from '../../context/QuickViewContext';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCompare } from '../../context/CompareContext';
 import Swal from 'sweetalert2';
+import { formatPrice } from '../../config/store';
 
 const QuickViewModal = () => {
   const { selectedProduct, clearQuickView } = useQuickView();
@@ -59,7 +60,7 @@ const QuickViewModal = () => {
   const discountNum = parseFloat(discountPercentage) || 0;
   const ratingNum = parseFloat(rating) || 0;
   // Try multiple property names for stock/quantity
-  const stockNum = parseInt(stock) || parseInt(productQuantity) || parseInt(inventoryQuantity) || 100;
+  const stockNum = parseInt(stock ?? productQuantity ?? inventoryQuantity ?? 100, 10) || 0;
   
   const discountedPrice = discountNum > 0 ? priceNum * (1 - discountNum / 100) : priceNum;
   
@@ -72,7 +73,7 @@ const QuickViewModal = () => {
   } else if (selectedProduct.thumbnail) {
     mainImageUrl = selectedProduct.thumbnail;
   } else {
-    mainImageUrl = getUnsplashFallback(id);
+    mainImageUrl = PLACEHOLDER_IMAGE;
   }
   
   const mainImage = mainImageUrl;
@@ -134,7 +135,7 @@ const QuickViewModal = () => {
                       <img 
                         src={mainImage} 
                         alt={name}
-                        onError={(e) => { e.target.src = getUnsplashFallback(id); }}
+                        onError={handleImageError}
                         style={{ 
                           width: '100%', 
                           maxHeight: '500px', 
@@ -149,7 +150,7 @@ const QuickViewModal = () => {
                             pointerEvents: 'none',
                             width: '150px',
                             height: '150px',
-                            border: '3px solid #3BB77E',
+                            border: '3px solid #8f6a1b',
                             borderRadius: '50%',
                             backgroundImage: `url(${mainImage})`,
                             backgroundRepeat: 'no-repeat',
@@ -173,7 +174,7 @@ const QuickViewModal = () => {
                           className={`border-radius-10 overflow-hidden ${selectedImage === idx ? 'border-success' : ''}`}
                           style={{ 
                             cursor: 'pointer', 
-                            border: selectedImage === idx ? '2px solid #3BB77E' : '2px solid #ececec',
+                            border: selectedImage === idx ? '2px solid #8f6a1b' : '2px solid #ececec',
                             flex: '0 0 80px',
                             height: '80px'
                           }}
@@ -181,7 +182,7 @@ const QuickViewModal = () => {
                           <img 
                             src={getImageUrl(img)} 
                             alt={`${name} ${idx + 1}`}
-                            onError={(e) => { e.target.src = getUnsplashFallback(id + idx); }}
+                            onError={handleImageError}
                             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                           />
                         </div>
@@ -196,7 +197,7 @@ const QuickViewModal = () => {
                     <span className="stock-status out-stock mb-3"> {Math.round(discountNum)}% Off </span>
                   )}
                   <h2 className="title-detail mb-3">
-                    <Link to={`/shop-product-right/${id}`} className="text-heading" data-bs-dismiss="modal" style={{ fontSize: '24px', fontWeight: '700', color: '#253D4E' }}>
+                    <Link to={`/shop-product-right?id=${id}`} className="text-heading" data-bs-dismiss="modal" style={{ fontSize: '24px', fontWeight: '700', color: '#111111' }}>
                       {name}
                     </Link>
                   </h2>
@@ -212,18 +213,18 @@ const QuickViewModal = () => {
                   )}
                   <div className="clearfix product-price-cover mb-3">
                     <div className="product-price primary-color">
-                      <span className="current-price text-brand" style={{ fontSize: '32px', fontWeight: '700' }}>{Math.round(discountedPrice)}</span>
+                      <span className="current-price text-brand" style={{ fontSize: '32px', fontWeight: '700' }}>{formatPrice(discountedPrice)}</span>
                       {discountNum > 0 && (
                         <span className="ml-3">
                           <span className="save-price font-md color3 ml-15">{Math.round(discountNum)}% Off</span>
-                          <span className="old-price font-md ml-15" style={{ fontSize: '18px' }}>{Math.round(priceNum)}</span>
+                          <span className="old-price font-md ml-15" style={{ fontSize: '18px' }}>{formatPrice(priceNum)}</span>
                         </span>
                       )}
                     </div>
                   </div>
                   {description && (
                     <div className="short-desc mb-4">
-                      <div className="font-md" style={{ color: '#7E7E7E', lineHeight: '1.6' }} dangerouslySetInnerHTML={getSafeHtml(description)} />
+                      <div className="font-md" style={{ color: '#666666', lineHeight: '1.6' }} dangerouslySetInnerHTML={getSafeHtml(description)} />
                     </div>
                   )}
                   <div className="detail-extralink mb-4">
@@ -259,6 +260,7 @@ const QuickViewModal = () => {
                           type="submit" 
                           className="button button-add-to-cart"
                           onClick={handleAddToCart}
+                          disabled={stockNum === 0}
                         >
                           <i className="fi-rs-shopping-cart"></i>Add to cart
                         </button>
@@ -283,7 +285,7 @@ const QuickViewModal = () => {
                           className="action-btn hover-up"
                           onClick={handleAddToCompare}
                           style={{
-                            color: isInCompare(id) ? '#3BB77E' : '',
+                            color: isInCompare(id) ? '#8f6a1b' : '',
                             background: 'none',
                             border: 'none',
                             padding: 0,

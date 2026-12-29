@@ -1,4 +1,5 @@
 import React from 'react';
+import STORE from '../config/store';
 
 const PrivacyPolicy = () => {
   return (
@@ -19,7 +20,7 @@ const PrivacyPolicy = () => {
             <div className="col-lg-8 m-auto">
               <div className="single-page-content">
                 <p>
-                  At <strong>https://aanduwholesellerllc.com/</strong>, your privacy is important to us. This Privacy Policy explains how we collect, use, disclose, and protect your personal information when you visit or make a purchase from <strong>https://aanduwholesellerllc.com/</strong>.
+                  At <strong>{STORE.name}</strong>, your privacy is important to us. This Privacy Policy explains how we collect, use, disclose, and protect your personal information when you visit or make a purchase from our website.
                 </p>
 
                 <p>
@@ -66,7 +67,7 @@ const PrivacyPolicy = () => {
                   We implement reasonable security measures to protect your data. However, no online system is completely secure.
                 </p>
 
-                <h2 className="mt-50 mb-20">6. Your Rights (US-Friendly)</h2>
+                <h2 className="mt-50 mb-20">6. Your Rights</h2>
                 <p>Depending on your location, you may have the right to:</p>
                 <ul className="mb-30">
                   <li>Access your personal data</li>
@@ -95,9 +96,9 @@ const PrivacyPolicy = () => {
                   If you have questions about this Privacy Policy, please contact us at:
                 </p>
                 <p>
-                  <strong>A and U Wholeseller</strong><br />
-                  Email: <a href="mailto:support@aanduwholesellerllc.com">support@aanduwholesellerllc.com</a><br />
-                  Phone: <a href="tel:+1512355-5056">(+1) 512-355-5056</a>
+                  <strong>{STORE.name}</strong><br />
+                  {STORE.addressLine1}, {STORE.addressLine2}<br />
+                  Phone: <a href={STORE.phoneHref}>{STORE.phoneDisplay}</a>
                 </p>
               </div>
             </div>
