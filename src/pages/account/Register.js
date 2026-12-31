@@ -200,10 +200,10 @@ const Register = () => {
                             />
                           </div>
                           <span className="security-code" style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
-                            <b className="text-new" style={{ fontSize: '18px', fontWeight: 'bold', color: '#1b508a' }}>8</b>
+                            <b className="text-new" style={{ fontSize: '18px', fontWeight: 'bold', color: '#8f5c00' }}>8</b>
                             <b className="text-hot" style={{ fontSize: '18px', fontWeight: 'bold', color: '#F74B81' }}>6</b>
-                            <b className="text-sale" style={{ fontSize: '18px', fontWeight: 'bold', color: '#67BCEE' }}>7</b>
-                            <b className="text-best" style={{ fontSize: '18px', fontWeight: 'bold', color: '#1b508a' }}>5</b>
+                            <b className="text-sale" style={{ fontSize: '18px', fontWeight: 'bold', color: '#8f5c00' }}>7</b>
+                            <b className="text-best" style={{ fontSize: '18px', fontWeight: 'bold', color: '#8f5c00' }}>5</b>
                           </span>
                         </div>
                         <div className="login_footer form-group mb-50" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>

@@ -94,7 +94,7 @@ const Login = () => {
             <div className="col-xl-8 col-lg-10 col-md-12 m-auto">
               <div className="row">
                 <div className="col-lg-6 pr-30 d-none d-lg-block">
-                  <img className="border-radius-15" src="/assets/brand/side-login.webp" alt="" width="640" height="800" loading="lazy" />
+                  <img className="border-radius-15" src="/assets/brand/side-login-2.webp" alt="" width="640" height="800" loading="lazy" />
                 </div>
                 <div className="col-lg-6 col-md-8">
                   <div className="login_wrap widget-taber-content background-white">

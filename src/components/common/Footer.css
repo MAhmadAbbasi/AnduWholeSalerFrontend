@@ -1,9 +1,9 @@
-.dt-footer{margin-top:52px;background:#f1f3f7;color:var(--dt-ink);font-size:18px}
+.dt-footer{margin-top:52px;background:#f6f4f0;color:var(--dt-ink);font-size:18px}
 .dt-home+.dt-footer,main:has(.dt-home)+.dt-footer{margin-top:0}
 .dt-footer a{color:var(--dt-ink)}
 .dt-footer a:hover{color:var(--dt-brand)}
 
-.dt-ticker{height:41px;background:#d4e7fc;overflow:hidden}
+.dt-ticker{height:41px;background:#ffe3a3;overflow:hidden}
 .dt-ticker-track{display:flex;width:max-content;animation:dt-ticker 60s linear infinite}
 .dt-ticker:hover .dt-ticker-track{animation-play-state:paused}
 .dt-ticker ul{display:flex;margin:0;padding:0;list-style:none}
@@ -11,12 +11,12 @@
 .dt-ticker li::before{content:"";width:13px;height:13px;border-radius:50%;background:#111}
 @keyframes dt-ticker{to{transform:translateX(-50%)}}
 
-.dt-newsletter{padding:27px 16px 26px;background:#003b75;color:#fff;text-align:center}
+.dt-newsletter{padding:27px 16px 26px;background:#232220;color:#fff;text-align:center}
 .dt-newsletter h2{margin:0 0 26px;font:600 clamp(28px,2.1vw,40px)/1.1 var(--dt-head);letter-spacing:-.04em;color:#fff}
 .dt-newsletter form{display:flex;justify-content:center;align-items:center;gap:14px;max-width:807px;margin:0 auto}
 .dt-newsletter input{flex:1;min-width:0;height:60px;padding:0 21px;border:0;border-radius:30px;background:#fff;color:var(--dt-ink);font:400 18px Inter,Arial,sans-serif}
 .dt-newsletter .dt-btn{min-width:176px;color:#111}
-.dt-newsletter p{max-width:830px;margin:14px auto 0;color:#dfe8f3;font-size:15.500px;line-height:22px}
+.dt-newsletter p{max-width:830px;margin:14px auto 0;color:#dcd8d0;font-size:15.500px;line-height:22px}
 .dt-newsletter p a{color:#fff;text-decoration:underline}
 
 .dt-footer-main{display:grid;grid-template-columns:minmax(0,2.480fr) repeat(3,minmax(0,1fr));gap:40px 0;padding-top:50px;padding-bottom:64px}
@@ -32,7 +32,7 @@
 .dt-footer-bottom{background:var(--dt-deep);color:#fff;font-size:16px;font-weight:500}
 .dt-footer-bottom .container{display:flex;align-items:center;min-height:61px}
 .dt-to-top{position:fixed;right:26px;bottom:26px;z-index:900;display:grid;place-items:center;width:55px;height:55px;padding:0;border:0;border-radius:50%;background:#1c1c1c;color:#fff;font-size:18px}
-.dt-to-top:hover{background:var(--dt-blue)}
+.dt-to-top:hover{background:var(--dt-brand)}
 .dt-to-top i{display:block;line-height:1}
 
 @media (max-width:991px){

@@ -22,4 +22,4 @@
 .dt-missing .dt-info-actions{justify-content:center}
 .dt-missing-keys{display:flex;justify-content:center;gap:12px;margin-bottom:36px}
 .dt-missing-keys span{display:grid;place-items:center;width:104px;height:104px;border-radius:22px;background:var(--dt-wash);color:var(--dt-ink);font:700 60px/1 var(--dt-head);box-shadow:0 8px 0 #dfe3e6}
-.dt-missing-keys span:nth-child(2){background:var(--dt-yellow);color:#111;box-shadow:0 3px 0 #d8c514;transform:translateY(5px)}
+.dt-missing-keys span:nth-child(2){background:var(--dt-yellow);color:#111;box-shadow:0 3px 0 #d99a10;transform:translateY(5px)}

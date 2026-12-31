@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getProducts, getProductsByCategory, getCategoriesHierarchical, getProductsBySubCategory, getProductsBySubCategory1 } from '../../utils/api';
-import { toCardProduct } from '../../utils/product';
+import { isUsedProduct, toCardProduct } from '../../utils/product';
+import STORE from '../../config/store';
 import ProductCard from '../../components/ui/ProductCard';
 import NoProductsFound from '../../components/common/NoProductsFound';
 import './Shop.css';
@@ -10,6 +11,8 @@ import './ShopPage.css';
 const PAGE_SIZE = 24;
 const same = (a, b) => a !== null && a !== undefined && String(a) === String(b);
 const subName = (s) => s?.subCategoryName || s?.childCategoryName || s?.name;
+
+const CONDITIONS = [[null, 'All'], ['new', 'Brand New'], ['used', 'Pre-Owned']];
 
 const SORTS = {
   featured: { label: 'Featured' },
@@ -46,18 +49,24 @@ const Shop = () => {
   const subCategoryId = searchParams.get('subCategoryId');
   const subCategory1Id = searchParams.get('subCategory1Id');
   const searchTerm = searchParams.get('search') || '';
+  const condition = ['new', 'used'].includes(searchParams.get('condition')) ? searchParams.get('condition') : null;
 
   const [products, setProducts] = useState([]);
   const [allProducts, setAllProducts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [productsLoading, setLoading] = useState(true);
+  const loading = productsLoading || categoriesLoading; // categories decide what is pre-owned
   const [sortBy, setSortBy] = useState('featured');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [page, setPage] = useState(1);
 
   useEffect(() => {
-    getCategoriesHierarchical().then((data) => setCategories((data || []).filter((c) => c.isActive)));
+    getCategoriesHierarchical().then((data) => {
+      setCategories((data || []).filter((c) => c.isActive));
+      setCategoriesLoading(false);
+    });
     getProducts().then((data) => setAllProducts(data || []));
   }, []);
 
@@ -77,23 +86,25 @@ const Shop = () => {
   // Any change to what is listed starts again from page 1.
   useEffect(() => {
     setPage(1);
-  }, [categoryId, subCategoryId, subCategory1Id, searchTerm, sortBy, minPrice, maxPrice]);
+  }, [categoryId, subCategoryId, subCategory1Id, searchTerm, condition, sortBy, minPrice, maxPrice]);
 
   const visible = useMemo(() => {
     const words = searchTerm.toLowerCase().split(/\s+/).filter(Boolean);
     const min = minPrice === '' ? -Infinity : Number(minPrice);
     const max = maxPrice === '' ? Infinity : Number(maxPrice);
     const list = products.filter((p) => {
+      const used = isUsedProduct(p, categories);
+      if (condition && used !== (condition === 'used')) return false;
       const price = parseFloat(p.price) || 0;
       if (price < min || price > max) return false;
       if (words.length === 0) return true;
-      const text = [p.productName, p.description, p.sku, p.brand?.brandName, p.brand?.name, p.category?.categoryName]
+      const text = [p.productName, p.description, p.sku, p.brand?.brandName, p.brand?.name, p.category?.categoryName, used && 'used pre-owned second-hand']
         .filter(Boolean).join(' ').toLowerCase();
       return words.every((w) => text.includes(w));
     });
     const { compare } = SORTS[sortBy];
     return compare ? list.sort(compare) : list;
-  }, [products, searchTerm, minPrice, maxPrice, sortBy]);
+  }, [products, categories, condition, searchTerm, minPrice, maxPrice, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const pageItems = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -103,9 +114,19 @@ const Shop = () => {
   const child = [...(subCategory?.subCategory1s || []), ...(category?.subCategory1s || [])].find((s) => same(s.id, subCategory1Id));
   const title = searchTerm
     ? `Results for “${searchTerm}”`
-    : subName(child) || subName(subCategory) || category?.categoryName || 'All products';
+    : subName(child) || subName(subCategory) || category?.categoryName
+      || { used: `${STORE.name} Pre-Owned Marketplace`, new: 'Brand New products' }[condition] || 'All products';
 
-  const countFor = (id) => allProducts.filter((p) => same(p.categoryId, id) || same(p.category?.id, id)).length;
+  // Links keep the chosen condition, so browsing categories stays within brand new or pre-owned.
+  const shopLink = (params, keep = condition) => {
+    const query = new URLSearchParams({ ...params, ...(keep && { condition: keep }) }).toString();
+    return `/shop${query ? `?${query}` : ''}`;
+  };
+  const currentFilters = Object.fromEntries([...searchParams].filter(([key]) => key !== 'condition'));
+  const listed = allProducts.filter((p) => !condition || isUsedProduct(p, categories) === (condition === 'used'));
+  const hasUsed = condition || allProducts.some((p) => isUsedProduct(p, categories));
+
+  const countFor = (id) => listed.filter((p) => same(p.categoryId, id) || same(p.category?.id, id)).length;
 
   const goToPage = (next) => {
     setPage(next);
@@ -130,16 +151,16 @@ const Shop = () => {
           <h2>Categories</h2>
           <ul>
             <li>
-              <Link to="/shop" className={!categoryId && !searchTerm ? 'is-active' : ''}>All products<span>{allProducts.length}</span></Link>
+              <Link to={shopLink({})} className={!categoryId && !searchTerm ? 'is-active' : ''}>All products<span>{listed.length}</span></Link>
             </li>
             {categories.map((c) => (
               <li key={c.id}>
-                <Link to={`/shop?categoryId=${c.id}`} className={same(c.id, categoryId) ? 'is-active' : ''}>{c.categoryName}<span>{countFor(c.id)}</span></Link>
+                <Link to={shopLink({ categoryId: c.id })} className={same(c.id, categoryId) ? 'is-active' : ''}>{c.categoryName}<span>{countFor(c.id)}</span></Link>
                 {same(c.id, categoryId) && (c.subCategories || []).length > 0 && (
                   <ul>
                     {c.subCategories.map((s) => (
                       <li key={s.id}>
-                        <Link to={`/shop?categoryId=${c.id}&subCategoryId=${s.id}`} className={same(s.id, subCategoryId) ? 'is-active' : ''}>{subName(s)}</Link>
+                        <Link to={shopLink({ categoryId: c.id, subCategoryId: s.id })} className={same(s.id, subCategoryId) ? 'is-active' : ''}>{subName(s)}</Link>
                       </li>
                     ))}
                   </ul>
@@ -167,17 +188,25 @@ const Shop = () => {
             </label>
           </div>
 
+          {hasUsed && (
+            <nav className="dt-conditions" aria-label="Condition">
+              {CONDITIONS.map(([value, label]) => (
+                <Link key={label} to={shopLink(currentFilters, value)} aria-current={condition === value ? 'page' : undefined}>{label}</Link>
+              ))}
+            </nav>
+          )}
+
           {!loading && visible.length === 0 ? (
             <NoProductsFound
-              hasFilters={Boolean(categoryId || searchTerm || minPrice || maxPrice)}
-              message={searchTerm ? `Nothing matches “${searchTerm}” yet. Call or message us and we will check for you.` : 'No products here yet.'}
+              hasFilters={Boolean(categoryId || condition || searchTerm || minPrice || maxPrice)}
+              message={searchTerm ? `Nothing matches “${searchTerm}” yet. Call or message us and we will check for you.` : condition === 'used' ? 'No pre-owned products are listed here right now. Call or message us and we will check for you.' : 'No products here yet.'}
               onClearFilters={clearFilters}
             />
           ) : (
             <div className="dt-grid dt-grid-shop">
               {loading
                 ? Array.from({ length: 8 }, (_, i) => <div key={i} className="dt-card-skeleton" />)
-                : pageItems.map((p, i) => <ProductCard key={p.id} product={toCardProduct(p)} eager={i < 4} />)}
+                : pageItems.map((p, i) => <ProductCard key={p.id} product={toCardProduct(p, categories)} eager={i < 4} />)}
             </div>
           )}
 

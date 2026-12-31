@@ -473,7 +473,7 @@ const ShopCheckout = () => {
             <div className="row">
               <h4 className="mb-30">Billing Details</h4>
               {isLoadingProfile && (
-                <div className="alert alert-info mb-30" role="alert" style={{ padding: '12px 15px', backgroundColor: '#d1ecf1', color: '#0c5460', borderRadius: '4px' }}>
+                <div className="alert alert-info mb-30" role="alert" style={{ padding: '12px 15px', backgroundColor: '#fbf1dc', color: '#6b4500', borderRadius: '4px' }}>
                   <i className="fi-rs-loading mr-10"></i>
                   Loading your profile information...
                 </div>
@@ -706,7 +706,7 @@ const ShopCheckout = () => {
                 )}
                 {isAuthenticated && (
                   <div className="mb-30">
-                    <div className="alert alert-info mb-20" role="alert" style={{ padding: '12px 15px', backgroundColor: '#d1ecf1', color: '#0c5460', borderRadius: '4px' }}>
+                    <div className="alert alert-info mb-20" role="alert" style={{ padding: '12px 15px', backgroundColor: '#fbf1dc', color: '#6b4500', borderRadius: '4px' }}>
                       <i className="fi-rs-user mr-10"></i>
                       You are logged in as {user?.customerName || user?.customerEmail || 'User'}. Your order will be linked to your account.
                     </div>

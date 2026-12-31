@@ -1,16 +1,17 @@
-/* Three blue rows: links 37px, logo and search 94px, menu 50px. Only the menu row stays on scroll (top = first two). */
-.dt-header{position:sticky;top:-131px;z-index:1000;background:var(--dt-blue);color:#fff}
+/* Three charcoal rows: links 37px, logo and search 94px, menu 50px. Only the menu row stays on scroll (top = first two). */
+.dt-header{position:sticky;top:-131px;z-index:1000;background:var(--dt-main);color:#fff}
 .dt-header .container{position:relative;display:flex;align-items:center}
 .dt-topbar{height:37px;background:var(--dt-deep);font-size:17px}
 .dt-topbar .container{height:100%;justify-content:flex-end;gap:13px}
 .dt-topbar a,.dt-menu>li>a,.dt-action{color:#fff}
+.dt-menu>li>a.dt-menu-used{color:var(--dt-yellow)}
 .dt-topbar a:hover,.dt-menu>li>a:hover,.dt-action:hover{color:var(--dt-yellow)}
 
 .dt-mainbar .container{justify-content:space-between;gap:28px;height:94px}
 .dt-search{flex:0 1 832px;display:flex;height:60px;border-radius:30px;background:#fff;overflow:hidden}
 .dt-search:focus-within{outline:3px solid var(--dt-yellow)}
 .dt-search input{flex:1;min-width:0;height:100%;padding:0 27px;border:0;border-radius:0;background:#fff;color:var(--dt-ink);font:400 18px Inter,Arial,sans-serif;outline:0}
-.dt-search button{display:grid;place-items:center;flex:none;width:72px;height:100%;margin:0;padding:0;border:0;border-radius:0;background:var(--dt-yellow-bright);color:var(--dt-navy);font-size:21px}
+.dt-search button{display:grid;place-items:center;flex:none;width:72px;height:100%;margin:0;padding:0;border:0;border-radius:0;background:var(--dt-yellow-bright);color:var(--dt-dark);font-size:21px}
 .dt-search button:hover{background:var(--dt-yellow)}
 .dt-search button i{display:block;line-height:1;margin:0}
 
@@ -21,7 +22,7 @@
 .dt-action b{position:absolute;left:24px;top:0;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--dt-yellow-bright);color:#111;font:500 14px/22px Inter,Arial,sans-serif;text-align:center}
 .dt-currency{display:flex;align-items:center;gap:10px;margin-left:12px;font-size:19px}
 .dt-currency svg{width:26px;height:26px}
-.dt-pop{position:absolute;right:0;top:100%;z-index:5;width:220px;padding:10px;border-radius:var(--dt-radius);background:#fff;color:var(--dt-text);box-shadow:0 14px 34px rgba(10,20,40,.24);visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s}
+.dt-pop{position:absolute;right:0;top:100%;z-index:5;width:220px;padding:10px;border-radius:var(--dt-radius);background:#fff;color:var(--dt-text);box-shadow:0 14px 34px rgba(20,19,18,.24);visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s}
 .dt-action-wrap:hover .dt-pop,.dt-action-wrap:focus-within .dt-pop{visibility:visible;opacity:1}
 .dt-pop p{margin:8px;font-size:15px}
 .dt-pop-account>a,.dt-pop-account>button{display:block;width:100%;padding:9px 12px;border:0;border-radius:6px;background:none;color:var(--dt-ink);font:400 16px Inter,Arial,sans-serif;text-align:left}
@@ -46,7 +47,7 @@
 .dt-menu>.is-hidden{visibility:hidden;pointer-events:none}
 .dt-menu>li>a{display:flex;align-items:center;gap:10px;height:50px;font-size:17px;font-weight:500;white-space:nowrap}
 .dt-menu>li>a i{font-size:17px;line-height:1}
-.dt-menu-panel{position:absolute;left:-16px;top:100%;z-index:4;min-width:230px;max-height:70vh;margin:0;padding:12px 0;overflow:auto;border-radius:0 0 12px 12px;background:#fff;color:var(--dt-ink);list-style:none;box-shadow:0 18px 40px rgba(12,46,77,.22);visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s}
+.dt-menu-panel{position:absolute;left:-16px;top:100%;z-index:4;min-width:230px;max-height:70vh;margin:0;padding:12px 0;overflow:auto;border-radius:0 0 12px 12px;background:#fff;color:var(--dt-ink);list-style:none;box-shadow:0 18px 40px rgba(35,34,32,.22);visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s}
 .dt-menu>li:hover>.dt-menu-panel,.dt-menu>li:focus-within>.dt-menu-panel{visibility:visible;opacity:1}
 ul.dt-menu-panel a{display:block;padding:9px 20px;color:var(--dt-ink);font-size:16px}
 ul.dt-menu-panel a:hover{background:var(--dt-wash);color:var(--dt-brand)}

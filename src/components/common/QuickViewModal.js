@@ -150,7 +150,7 @@ const QuickViewModal = () => {
                             pointerEvents: 'none',
                             width: '150px',
                             height: '150px',
-                            border: '3px solid #1b508a',
+                            border: '3px solid #8f5c00',
                             borderRadius: '50%',
                             backgroundImage: `url(${mainImage})`,
                             backgroundRepeat: 'no-repeat',
@@ -174,7 +174,7 @@ const QuickViewModal = () => {
                           className={`border-radius-10 overflow-hidden ${selectedImage === idx ? 'border-success' : ''}`}
                           style={{ 
                             cursor: 'pointer', 
-                            border: selectedImage === idx ? '2px solid #1b508a' : '2px solid #ececec',
+                            border: selectedImage === idx ? '2px solid #8f5c00' : '2px solid #ececec',
                             flex: '0 0 80px',
                             height: '80px'
                           }}
@@ -285,7 +285,7 @@ const QuickViewModal = () => {
                           className="action-btn hover-up"
                           onClick={handleAddToCompare}
                           style={{
-                            color: isInCompare(id) ? '#1b508a' : '',
+                            color: isInCompare(id) ? '#8f5c00' : '',
                             background: 'none',
                             border: 'none',
                             padding: 0,
@@ -301,6 +301,7 @@ const QuickViewModal = () => {
                     <ul className="list-unstyled">
                       {brand && <li className="mb-2"><span className="text-muted">Brand:</span> <span className="text-brand fw-bold">{brand}</span></li>}
                       {category && <li className="mb-2"><span className="text-muted">Category:</span> <span className="text-brand fw-bold">{typeof category === 'string' ? category : category?.categoryName || 'Uncategorized'}</span></li>}
+                      <li className="mb-2"><span className="text-muted">Condition:</span> <strong>{selectedProduct.isUsed ? 'Pre-Owned' : 'Brand New'}</strong></li>
                       <li className="mb-2"><span className="text-muted">Availability:</span> <span className={stockNum > 0 ? 'text-success fw-bold' : 'text-danger fw-bold'}>{stockNum > 0 ? `${stockNum} In Stock` : 'Out of Stock'}</span></li>
                     </ul>
                   </div>

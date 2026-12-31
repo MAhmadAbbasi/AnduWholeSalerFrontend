@@ -8,7 +8,7 @@ export const showSuccess = (title, text = '', timer = 2000) => {
     text: text,
     timer: timer,
     showConfirmButton: timer === 0,
-    confirmButtonColor: '#1b508a',
+    confirmButtonColor: '#8f5c00',
     timerProgressBar: true
   });
 };
@@ -39,7 +39,7 @@ export const showInfo = (title, text = '') => {
     icon: 'info',
     title: title,
     text: text,
-    confirmButtonColor: '#17a2b8'
+    confirmButtonColor: '#8f5c00'
   });
 };
 
@@ -50,7 +50,7 @@ export const showConfirm = (title, text = '', confirmText = 'Yes', cancelText = 
     text: text,
     icon: 'question',
     showCancelButton: true,
-    confirmButtonColor: '#1b508a',
+    confirmButtonColor: '#8f5c00',
     cancelButtonColor: '#dc3545',
     confirmButtonText: confirmText,
     cancelButtonText: cancelText

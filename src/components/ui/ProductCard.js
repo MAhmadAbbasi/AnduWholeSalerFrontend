@@ -14,7 +14,7 @@ const ProductCard = memo(({ product, eager = false }) => {
   const { addToCompare, isInCompare } = useCompare();
   const { addToCart } = useCart();
   const { showQuickView } = useQuickView();
-  const { id, name, price, image, stock, isNew } = product;
+  const { id, name, price, image, stock, isUsed } = product;
   const url = `/shop-product-right?id=${id}`;
   const soldOut = stock === 0;
 
@@ -24,7 +24,7 @@ const ProductCard = memo(({ product, eager = false }) => {
         <Link to={url} tabIndex={-1} aria-hidden="true">
           <img src={image} alt="" width="320" height="320" loading={eager ? 'eager' : 'lazy'} decoding="async" onError={handleImageError} />
         </Link>
-        {isNew && <span className="dt-card-flag">New</span>}
+        <span className={`dt-card-flag ${isUsed ? 'is-used' : ''}`}>{isUsed ? 'Pre-Owned' : 'Brand New'}</span>
         <div className="dt-card-tools">
           <button type="button" aria-label="Add to wishlist" className={isInWishlist(id) ? 'is-on' : ''} onClick={() => addToWishlist(product)}><i className="fi-rs-heart"></i></button>
           <button type="button" aria-label="Compare" className={isInCompare(id) ? 'is-on' : ''} onClick={() => addToCompare(product)}><i className="fi-rs-shuffle"></i></button>

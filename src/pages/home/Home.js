@@ -14,12 +14,13 @@ const ARRIVALS_SHOWN = 15;
 const ARRIVALS_MIN = 5; // fewer than this looks like a mistake, so the section waits
 const SECTION_MIN = 3; // products a category needs to get its own section
 const SECTIONS_SHOWN = 6;
+const USED_SHOWN = 10;
 const SLIDE_MS = 5000;
 
 // Store banners. They name no category or product, because those come from the API.
 const STORE_SLIDES = [
-  { id: 'store-1', kicker: `${STORE.name}, Khairpur Tamewali`, title: 'Technology for work, study and gaming', text: 'Tell us what you do and what you want to spend. We will help you pick.', image: '/assets/brand/slide-laptop.webp', small: '/assets/brand/slide-laptop-sm.webp', link: '/shop', button: 'Shop Now' },
-  { id: 'store-2', kicker: 'Need advice?', title: 'Not sure? Ask before you buy', text: `Call or message us on ${STORE.phoneDisplay}.`, image: '/assets/brand/slide-phone.webp', small: '/assets/brand/slide-phone-sm.webp', link: '/contact', button: 'Contact Us' },
+  { id: 'store-1', kicker: `${STORE.name}, Khairpur Tamewali`, title: 'Technology for work, study and gaming', text: 'Tell us what you do and what you want to spend. We will help you pick.', image: '/assets/brand/slide-laptop-2.webp', small: '/assets/brand/slide-laptop-sm-2.webp', link: '/shop', button: 'Shop Now' },
+  { id: 'store-2', kicker: 'Need advice?', title: 'Not sure? Ask before you buy', text: `Call or message us on ${STORE.phoneDisplay}.`, image: '/assets/brand/slide-phone-2.webp', small: '/assets/brand/slide-phone-sm-2.webp', link: '/contact', button: 'Contact Us' },
   { id: 'store-3', dark: true, kicker: 'Order online', title: 'Build the setup you keep talking about', text: 'See what is in stock and pay when it arrives.', image: '/assets/brand/hero-laptops.webp', small: '/assets/brand/hero-laptops-sm.webp', link: '/shop', button: 'See Products' },
 ];
 
@@ -170,18 +171,19 @@ const CategorySection = ({ category, products, layout }) => {
 
 const Home = () => {
   const { slider } = useWebContent();
-  const [products, setProducts] = useState([]);
+  const [catalogue, setCatalogue] = useState([]);
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
-  const [loading, setLoading] = useState(true);
+  const [productsLoading, setProductsLoading] = useState(true);
+  // Categories decide what is pre-owned, so products wait for both.
+  const loading = productsLoading || categoriesLoading;
 
   useEffect(() => {
     let mounted = true;
     getProducts().then((data) => {
       if (!mounted) return;
-      const newestFirst = [...(data || [])].sort((a, b) => new Date(b.createdOn || 0) - new Date(a.createdOn || 0));
-      setProducts(newestFirst.map(toCardProduct));
-      setLoading(false);
+      setCatalogue([...(data || [])].sort((a, b) => new Date(b.createdOn || 0) - new Date(a.createdOn || 0)));
+      setProductsLoading(false);
     });
     getCategoriesHierarchical().then((data) => {
       if (!mounted) return;
@@ -205,25 +207,29 @@ const Home = () => {
     })),
   ], [slider]);
 
+  const products = useMemo(() => catalogue.map((p) => toCardProduct(p, categories)), [catalogue, categories]);
+  const brandNew = products.filter((p) => !p.isUsed);
+  const used = products.filter((p) => p.isUsed);
+
   // Categories have no photo of their own, so each circle borrows its newest product's.
   const groups = categories.map((category) => {
     const own = products.filter((p) => String(p.categoryId) === String(category.id));
     return { category, products: own, image: own.find((p) => p.imagePath)?.image || PLACEHOLDER_IMAGE };
   });
-  const featured = mixCategories(products, FEATURED_SHOWN);
-  const arrivals = products.filter((p) => !featured.includes(p)).slice(0, ARRIVALS_SHOWN);
-  const sections = groups.filter((g) => g.products.length >= SECTION_MIN).slice(0, SECTIONS_SHOWN);
+  const featured = mixCategories(brandNew, FEATURED_SHOWN);
+  const arrivals = brandNew.filter((p) => !featured.includes(p)).slice(0, ARRIVALS_SHOWN);
+  const sections = groups.map((g) => ({ ...g, products: g.products.filter((p) => !p.isUsed) })).filter((g) => g.products.length >= SECTION_MIN).slice(0, SECTIONS_SHOWN);
 
   return (
     <div className="dt-home">
       <div className="container dt-hero-row">
         <Hero slides={slides} />
-        <a className="dt-side is-dark" href={STORE.mapUrl} target="_blank" rel="noopener noreferrer" style={{ backgroundImage: 'url(/assets/brand/side-pc.webp)' }}>
+        <a className="dt-side is-dark" href={STORE.mapUrl} target="_blank" rel="noopener noreferrer" style={{ backgroundImage: 'url(/assets/brand/side-pc-2.webp)' }}>
           <span>Come and see it first</span>
           <strong>Visit Our Shop</strong>
           <em>Get directions</em>
         </a>
-        <Link className="dt-side" to="/shop" style={{ backgroundImage: 'url(/assets/brand/side-headphones.webp)' }}>
+        <Link className="dt-side" to="/shop" style={{ backgroundImage: 'url(/assets/brand/side-headphones-2.webp)' }}>
           <span>Everything in one place</span>
           <strong>All Products</strong>
           <em>See what is in stock</em>
@@ -246,25 +252,49 @@ const Home = () => {
       )}
 
       <section className="container dt-section">
-        <SectionHead title="Featured Products" />
+        <SectionHead title="Featured Products" text="Brand new products" />
         <div className="dt-grid">
           {loading
             ? Array.from({ length: 5 }, (_, i) => <div key={i} className="dt-card-skeleton" />)
             : featured.map((p) => <ProductCard key={p.id} product={p} />)}
         </div>
-        {!loading && products.length === 0 && (
+        {!loading && brandNew.length === 0 && (
           <p className="dt-empty">
-            There are no products to show right now. For stock and prices, call us on <a href={STORE.phoneHref}>{STORE.phoneDisplay}</a>.
+            There are no brand new products to show right now. For stock and prices, call us on <a href={STORE.phoneHref}>{STORE.phoneDisplay}</a>.
           </p>
         )}
       </section>
 
+      <section className="dt-used" aria-labelledby="used-title">
+        <div className="container">
+          <div className="dt-used-head">
+            <div>
+              <h2 id="used-title">{STORE.name} <span><b>Pre-Owned</b> Marketplace</span></h2>
+              <p>Second-hand products, kept separate from our brand new stock.</p>
+            </div>
+            {used.length > 0 && <Link className="dt-btn dt-btn-yellow" to="/shop?condition=used" aria-label="View all pre-owned products">View All</Link>}
+          </div>
+          {!loading && used.length === 0 ? (
+            <div className="dt-used-empty">
+              <p>No pre-owned products are listed right now. Tell us what you are looking for and we will check.</p>
+              <a className="dt-btn dt-btn-yellow" href={whatsappLink(`Hello ${STORE.name}, I am looking for a pre-owned product: `)} target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
+            </div>
+          ) : (
+            <Carousel label="Pre-owned products" arrows className="dt-used-cards">
+              {loading
+                ? Array.from({ length: 5 }, (_, i) => <div key={i} className="dt-card-skeleton" />)
+                : used.slice(0, USED_SHOWN).map((p) => <ProductCard key={p.id} product={p} />)}
+            </Carousel>
+          )}
+        </div>
+      </section>
+
       <section className="container dt-promos">
-        <Link to="/shop" style={{ backgroundImage: 'url(/assets/brand/promo-keyboard.webp)' }}>
+        <Link to="/shop" style={{ backgroundImage: 'url(/assets/brand/promo-keyboard-2.webp)' }}>
           <strong>Cash on Delivery</strong>
           <span>Order online and pay when your order arrives.</span>
         </Link>
-        <a className="is-dark" href={whatsappLink(`Hello ${STORE.name}, please help me choose a product. My budget is: `)} target="_blank" rel="noopener noreferrer" style={{ backgroundImage: 'url(/assets/brand/promo-setup.webp)' }}>
+        <a className="is-dark" href={whatsappLink(`Hello ${STORE.name}, please help me choose a product. My budget is: `)} target="_blank" rel="noopener noreferrer" style={{ backgroundImage: 'url(/assets/brand/promo-setup-2.webp)' }}>
           <strong>What fits your budget?</strong>
           <span>Ask us on WhatsApp and we will suggest something that suits.</span>
         </a>

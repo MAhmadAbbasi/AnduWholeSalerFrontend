@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { getProductById, getProducts } from '../../utils/api';
+import { getCategoriesHierarchical, getProductById, getProducts } from '../../utils/api';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCompare } from '../../context/CompareContext';
 import { getImageUrl, PLACEHOLDER_IMAGE } from '../../utils/imageUtils';
 import { getSafeHtml } from '../../utils/sanitizeHtml';
-import { parseImages, toCardProduct } from '../../utils/product';
+import { isUsedProduct, parseImages, toCardProduct } from '../../utils/product';
 import STORE, { formatPrice, whatsappLink } from '../../config/store';
 import VideoImage from '../../components/common/VideoImage';
 import ProductCard from '../../components/ui/ProductCard';
@@ -24,7 +24,9 @@ const ShopProductRight = () => {
 
   const [product, setProduct] = useState(null);
   const [allProducts, setAllProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState(null);
+  const [productLoading, setLoading] = useState(true);
+  const loading = productLoading || !categories; // categories decide what is pre-owned
   const [quantity, setQuantity] = useState(1);
   const [imageIndex, setImageIndex] = useState(0);
   const [zoom, setZoom] = useState(null);
@@ -63,12 +65,18 @@ const ShopProductRight = () => {
     return () => { current = false; };
   }, [productId]);
 
+  useEffect(() => {
+    getCategoriesHierarchical().then((data) => setCategories(data || []));
+  }, []);
+
   const related = useMemo(() => {
-    if (!product) return [];
-    const others = allProducts.filter((p) => String(p.id) !== String(product.id));
+    if (!product || !categories) return [];
+    // Brand new products suggest brand new ones, and pre-owned suggest pre-owned.
+    const used = isUsedProduct(product, categories);
+    const others = allProducts.filter((p) => String(p.id) !== String(product.id) && isUsedProduct(p, categories) === used);
     const sameCategory = others.filter((p) => String(p.categoryId) === String(product.categoryId));
-    return (sameCategory.length > 0 ? sameCategory : others).slice(0, 5).map(toCardProduct);
-  }, [allProducts, product]);
+    return (sameCategory.length > 0 ? sameCategory : others).slice(0, 5).map((p) => toCardProduct(p, categories));
+  }, [allProducts, product, categories]);
 
   if (loading) {
     return (
@@ -91,13 +99,14 @@ const ShopProductRight = () => {
     );
   }
 
-  const card = toCardProduct(product);
+  const card = toCardProduct(product, categories);
   const images = parseImages(product).map((path) => getImageUrl(path));
   const image = images[imageIndex] || PLACEHOLDER_IMAGE;
   const soldOut = card.stock === 0;
   const maxQuantity = card.stock || 999;
 
   const details = [
+    ['Condition', card.isUsed ? 'Pre-Owned (second-hand)' : 'Brand New'],
     ['Brand', card.brand],
     ['SKU', product.sku],
     ['Barcode', product.barcode],
@@ -141,6 +150,7 @@ const ShopProductRight = () => {
         </div>
 
         <div className="dt-product-info">
+          <span className={`dt-condition ${card.isUsed ? 'is-used' : ''}`}>{card.isUsed ? 'Pre-Owned' : 'Brand New'}</span>
           <h1>{card.name}</h1>
           <p className="dt-product-price">{formatPrice(card.price)}</p>
           {card.stock !== null && (

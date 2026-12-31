@@ -5,7 +5,7 @@
 .dt-filters ul ul{margin:0;padding-left:14px}
 .dt-filters a{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;color:var(--dt-ink)}
 .dt-filters a:hover{background:var(--dt-wash)}
-.dt-filters a.is-active{background:#e8eff8;color:var(--dt-brand-dark);font-weight:600}
+.dt-filters a.is-active{background:#fbf1dc;color:var(--dt-brand-dark);font-weight:600}
 .dt-price{padding:0 12px 4px;display:flex;align-items:center;gap:8px}
 .dt-price input{width:100%;min-width:0;height:44px;padding:0 10px;border:0;border-radius:10px;background:var(--dt-wash);font-size:16px}
 .dt-shop-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:20px}
@@ -13,6 +13,10 @@
 .dt-shop-head p{margin:0;font-size:16px}
 .dt-shop-head label{margin-left:auto;font-size:16px}
 .dt-shop-head select{width:auto;height:44px;margin-left:8px;padding:0 12px;border:1px solid var(--dt-line);border-radius:12px;background:#fff;color:var(--dt-ink);font-size:16px}
+.dt-conditions{display:flex;gap:8px;margin:-4px 0 22px;overflow-x:auto}
+.dt-conditions a{flex:none;padding:9px 20px;border:1px solid var(--dt-line);border-radius:22px;color:var(--dt-ink);font-weight:600;font-size:16px}
+.dt-conditions a:hover{border-color:var(--dt-dark)}
+.dt-conditions a[aria-current]{border-color:var(--dt-dark);background:var(--dt-dark);color:#fff}
 .dt-pages{display:flex;align-items:center;justify-content:center;gap:18px;padding-top:32px}
 .dt-pages button{min-height:46px;padding:0 20px;border:1px solid var(--dt-line);border-radius:23px;background:#fff;color:var(--dt-ink);font-weight:600}
 .dt-pages button:disabled{opacity:.45;cursor:not-allowed}

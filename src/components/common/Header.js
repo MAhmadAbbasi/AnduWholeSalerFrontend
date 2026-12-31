@@ -72,6 +72,7 @@ const Header = () => {
   const categoryLinks = (
     <ul className="dt-cat-list">
       <li><Link to="/shop"><i className="fi-rs-apps"></i>All products</Link></li>
+      <li><Link to="/shop?condition=used">Pre-Owned Marketplace</Link></li>
       {categories.map((cat) => (
         <li key={cat.id}>
           <Link to={`/shop?categoryId=${cat.id}`}>{cat.categoryName}</Link>
@@ -203,8 +204,9 @@ const Header = () => {
               <Link to="/shop">Products{categories.length > 0 && <i className="fi-rs-angle-small-down"></i>}</Link>
               {categories.length > 0 && <div className="dt-menu-panel dt-menu-all">{categoryLinks}</div>}
             </li>
+            <li><Link to="/shop?condition=used" className="dt-menu-used">Pre-Owned</Link></li>
             {categories.map((cat, i) => (
-              <li key={cat.id} className={i + 2 >= fitting ? 'is-hidden' : ''}>
+              <li key={cat.id} className={i + 3 >= fitting ? 'is-hidden' : ''}>
                 <Link to={`/shop?categoryId=${cat.id}`}>
                   {cat.categoryName}{(cat.subCategories || []).length > 0 && <i className="fi-rs-angle-small-down"></i>}
                 </Link>

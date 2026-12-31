@@ -3,7 +3,7 @@
 .dt-carousel-track::-webkit-scrollbar{display:none}
 .dt-carousel-track>*{flex:0 0 calc((100% - (var(--n) - 1)*var(--gap))/var(--n));scroll-snap-align:start}
 .dt-carousel-arrow{position:absolute;top:42%;z-index:2;display:grid;place-items:center;width:53px;height:53px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.28);color:#fff;font-size:17px;transition:background-color .15s}
-.dt-carousel-arrow:hover:not(:disabled){background:var(--dt-navy)}
+.dt-carousel-arrow:hover:not(:disabled){background:var(--dt-dark)}
 .dt-carousel-arrow:disabled{opacity:.45;cursor:default}
 .dt-carousel-arrow i{display:block;line-height:1}
 .dt-carousel-arrow.is-prev{left:13px}
